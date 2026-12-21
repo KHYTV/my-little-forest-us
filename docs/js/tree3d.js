@@ -7,15 +7,16 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { expectedGrowth, mulberry32, projectDbh, simulateTree } from "./carbon.js";
 import { estimateForm } from "./treeform.js";
+import { tr, locale } from "./i18n.js";
 
 const MODEL_VIEWER_URL = "https://unpkg.com/@google/model-viewer@4.3.1/dist/model-viewer.min.js";
 const MAX_YEARS = 20;
 const PERSON_HEIGHT = 1.74;
-const SEASONS = [["spring", "봄"], ["summer", "여름"], ["autumn", "가을"], ["winter", "겨울"]];
+const SEASONS = [["spring", tr("봄")], ["summer", tr("여름")], ["autumn", tr("가을")], ["winter", tr("겨울")]];
 const BLOSSOM = { 벚나무: "#f2c4d2", 이팝나무: "#f4f2e6" };
 const UP = new THREE.Vector3(0, 1, 0);
 
-const nf = (v, d = 0) => Number(v).toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf = (v, d = 0) => Number(v).toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
 const kg = v => (Math.abs(v) < 10 ? nf(v, 1) : nf(v, 0));
 
 function hashSeed(text) {
@@ -122,11 +123,11 @@ export function buildTree({ species, info, dbh, form, season, seed }) {
   }
 
   const group = new THREE.Group();
-  group.name = `${species} 추정 모형`;
+  group.name = tr("{species} 추정 모형", { species });
   const bark = new THREE.MeshStandardMaterial({ color: form.colors.trunk, roughness: 1 });
   const wood = new THREE.Mesh(mergeGeometries(branches), bark);
   wood.castShadow = true;
-  wood.name = "가지";
+  wood.name = tr("가지");
   group.add(wood);
   branches.forEach(g => g.dispose());
 
@@ -159,7 +160,7 @@ export function buildTree({ species, info, dbh, form, season, seed }) {
       const tint = baseColor.clone().offsetHSL(0, 0, (b - 1) * 0.05);
       const mesh = new THREE.Mesh(mergeGeometries(geoms), new THREE.MeshStandardMaterial({ color: tint, roughness: 0.85, flatShading: true }));
       mesh.castShadow = true;
-      mesh.name = `잎${b + 1}`;
+      mesh.name = tr("잎{b}", { b: b + 1 });
       group.add(mesh);
       geoms.forEach(g => g.dispose());
     });
@@ -327,25 +328,25 @@ export function openTreeViewer({ tree, P, form, token }) {
 
   const stage = el("div", { class: "viewer-stage" });
   const info3d = el("div", { class: "viewer-info", "aria-live": "polite" });
-  const yearOut = el("output", { for: "yearRange", class: "num" }, "지금");
-  const yearRange = el("input", { type: "range", id: "yearRange", min: "0", max: String(MAX_YEARS), step: "1", value: "0", "aria-label": "몇 년 뒤 모습" });
+  const yearOut = el("output", { for: "yearRange", class: "num" }, tr("지금"));
+  const yearRange = el("input", { type: "range", id: "yearRange", min: "0", max: String(MAX_YEARS), step: "1", value: "0", "aria-label": tr("몇 년 뒤 모습") });
   const startSeason = seasonForMonth();
-  const seasonSeg = el("div", { class: "seg", role: "group", "aria-label": "계절" },
+  const seasonSeg = el("div", { class: "seg", role: "group", "aria-label": tr("계절") },
     ...SEASONS.map(([key, label]) => el("button", { type: "button", "data-season": key, "aria-pressed": String(key === startSeason) }, label)));
-  const arBtn = el("button", { type: "button", class: "btn" }, "AR로 내 앞에 놓기 (실제 크기)");
+  const arBtn = el("button", { type: "button", class: "btn" }, tr("AR로 내 앞에 놓기 (실제 크기)"));
   const arBox = el("div", { class: "ar-box", hidden: true });
-  const closeBtn = el("button", { type: "button", class: "close", "aria-label": "3D 보기 닫기" }, "×");
-  const root = el("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": `${species} 3D 보기` },
+  const closeBtn = el("button", { type: "button", class: "close", "aria-label": tr("3D 보기 닫기") }, "×");
+  const root = el("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": tr("{species} 3D 보기", { species }) },
     el("div", { class: "viewer-head" },
-      el("div", {}, el("h2", {}, `${species} 3D`), el("div", { class: "id" }, `관리번호 ${tree.id} · 추정 모형`)), closeBtn),
+      el("div", {}, el("h2", {}, `${species} 3D`), el("div", { class: "id" }, tr("관리번호 {id} · 추정 모형", { id: tree.id }))), closeBtn),
     stage,
     el("div", { class: "viewer-panel" },
       el("div", { class: "row" }, seasonSeg),
-      el("label", { class: "range", for: "yearRange" }, el("span", {}, "시간"), yearRange, yearOut),
+      el("label", { class: "range", for: "yearRange" }, el("span", {}, tr("시간")), yearRange, yearOut),
       info3d,
       el("div", { class: "row" }, arBtn),
       arBox,
-      el("p", { class: "hint" }, "모양과 미래 크기는 흉고로 추정한 모형입니다(실측 아님). 회색 사람 모형은 키 1.7m입니다.")));
+      el("p", { class: "hint" }, tr("모양과 미래 크기는 흉고로 추정한 모형입니다(실측 아님). 회색 사람 모형은 키 1.7m입니다."))));
   document.body.append(root);
   document.body.style.overflow = "hidden";
 
@@ -353,14 +354,14 @@ export function openTreeViewer({ tree, P, form, token }) {
   const updateInfo = ({ season, years }) => {
     const f = years ? treeFacts(tree, P, form, years) : now;
     const lines = [
-      el("div", {}, `${years ? `${years}년 뒤` : "지금"} · 흉고 약 ${nf(f.dbh)}cm · 높이 약 ${nf(f.h)}m · 수관폭 약 ${nf(f.cw)}m`),
-      el("div", {}, `지금 저장한 CO₂ ${kg(now.storage[0])}~${kg(now.storage[2])}kg (추정)`),
+      el("div", {}, tr("{years} · 흉고 약 {dbh}cm · 높이 약 {h}m · 수관폭 약 {cw}m", { years: years ? tr("{years}년 뒤", { years }) : tr("지금"), dbh: nf(f.dbh), h: nf(f.h), cw: nf(f.cw) })),
+      el("div", {}, tr("지금 저장한 CO₂ {storage}~{storage2}kg (추정)", { storage: kg(now.storage[0]), storage2: kg(now.storage[2]) })),
     ];
     if (years) {
-      lines.push(el("div", {}, `${years}년 뒤 저장 CO₂ ${kg(f.storage[0])}~${kg(f.storage[2])}kg, 그동안 약 ${kg(f.storage[1] - now.storage[1])}kg 더 저장(중앙값 기준)`));
-      lines.push(el("div", { class: "hint" }, `해마다 흉고가 약 ${nf(f.growth, 1)}cm 자란다고 본 기댓값입니다. 실제 생장은 관리와 환경에 따라 다릅니다.`));
+      lines.push(el("div", {}, tr("{years}년 뒤 저장 CO₂ {storage}~{storage2}kg, 그동안 약 {storage3}kg 더 저장(중앙값 기준)", { years, storage: kg(f.storage[0]), storage2: kg(f.storage[2]), storage3: kg(f.storage[1] - now.storage[1]) })));
+      lines.push(el("div", { class: "hint" }, tr("해마다 흉고가 약 {growth}cm 자란다고 본 기댓값입니다. 실제 생장은 관리와 환경에 따라 다릅니다.", { growth: nf(f.growth, 1) })));
     }
-    if (season === "winter" && info.leaf_habit !== "evergreen") lines.push(el("div", { class: "hint" }, "겨울에는 잎이 떨어져 가지만 보입니다."));
+    if (season === "winter" && info.leaf_habit !== "evergreen") lines.push(el("div", { class: "hint" }, tr("겨울에는 잎이 떨어져 가지만 보입니다.")));
     info3d.replaceChildren(...lines);
     if (arUrl) { URL.revokeObjectURL(arUrl); arUrl = null; arBox.hidden = true; arBox.replaceChildren(); }
   };
@@ -374,7 +375,7 @@ export function openTreeViewer({ tree, P, form, token }) {
   });
   yearRange.addEventListener("input", () => {
     const y = Number(yearRange.value);
-    yearOut.textContent = y ? `${y}년 뒤` : "지금";
+    yearOut.textContent = y ? tr("{y}년 뒤", { y }) : tr("지금");
     view.setYears(y);
   });
 
@@ -382,28 +383,28 @@ export function openTreeViewer({ tree, P, form, token }) {
   arBtn.addEventListener("click", async () => {
     arBtn.disabled = true;
     arBox.hidden = false;
-    arBox.replaceChildren(el("p", { class: "hint" }, "AR 모형을 준비하는 중입니다."));
+    arBox.replaceChildren(el("p", { class: "hint" }, tr("AR 모형을 준비하는 중입니다.")));
     try {
       const [glb] = await Promise.all([new GLTFExporter().parseAsync(view.current.group, { binary: true }), loadModelViewer()]);
       arUrl = URL.createObjectURL(new Blob([glb], { type: "model/gltf-binary" }));
       const mv = el("model-viewer", {
-        src: arUrl, alt: `${species} 추정 모형`, ar: true, "ar-modes": "webxr scene-viewer quick-look",
+        src: arUrl, alt: tr("{species} 추정 모형", { species }), ar: true, "ar-modes": "webxr scene-viewer quick-look",
         "ar-scale": "fixed", "ar-placement": "floor", "camera-controls": true, "shadow-intensity": "1",
         "touch-action": "pan-y",
-      }, el("button", { slot: "ar-button", class: "btn" }, "내 앞에 실제 크기로 놓기"));
+      }, el("button", { slot: "ar-button", class: "btn" }, tr("내 앞에 실제 크기로 놓기")));
       const msg = el("p", { class: "hint" }, "");
       mv.addEventListener("load", () => {
         msg.textContent = mv.canActivateAR
-          ? "버튼을 누르고 휴대폰으로 바닥을 비추면 실제 크기의 나무가 나타납니다."
-          : "이 기기나 브라우저에서는 AR을 쓸 수 없습니다. 안드로이드 Chrome(ARCore 지원 기기)이나 아이폰·아이패드 Safari에서 열어 주세요.";
+          ? tr("버튼을 누르고 휴대폰으로 바닥을 비추면 실제 크기의 나무가 나타납니다.")
+          : tr("이 기기나 브라우저에서는 AR을 쓸 수 없습니다. 안드로이드 Chrome(ARCore 지원 기기)이나 아이폰·아이패드 Safari에서 열어 주세요.");
       });
       mv.addEventListener("ar-status", e => {
-        if (e.detail.status === "failed") msg.textContent = "AR을 시작하지 못했습니다. 다른 브라우저(안드로이드 Chrome, 아이폰 Safari)에서 다시 시도해 주세요.";
+        if (e.detail.status === "failed") msg.textContent = tr("AR을 시작하지 못했습니다. 다른 브라우저(안드로이드 Chrome, 아이폰 Safari)에서 다시 시도해 주세요.");
       });
       arBox.replaceChildren(mv, msg);
     } catch (err) {
       console.error(err);
-      arBox.replaceChildren(el("p", { class: "hint" }, "AR 모형을 만들지 못했습니다. 네트워크 연결을 확인해 주세요."));
+      arBox.replaceChildren(el("p", { class: "hint" }, tr("AR 모형을 만들지 못했습니다. 네트워크 연결을 확인해 주세요.")));
     } finally {
       arBtn.disabled = false;
     }

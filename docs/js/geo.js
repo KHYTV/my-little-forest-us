@@ -1,5 +1,7 @@
 // 거리 계산, 동네 찾기(동·도로 색인 + OSM 지오코딩), 내 위치
-export const JEONJU = { lon: 127.148, lat: 35.824, bbox: [126.95, 35.70, 127.35, 35.95] };
+import { tr } from "./i18n.js";
+import { REGION, insideRegion } from "./region.js";
+export { insideRegion };
 const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 
 export function distanceM(lon1, lat1, lon2, lat2) {
@@ -41,17 +43,13 @@ export function normText(s) {
   return String(s ?? "").normalize("NFC").toLowerCase().replace(/[\s·・.,()[\]{}"'`~!?@#$%^&*_+=|\\/:;<>\-–—]+/g, "");
 }
 // 시·도·구 접두어. '전북'은 '전북대'와 겹치므로 뒤에 '전주'가 올 때만, '전주'는 뒤에 두 글자 이상 남을 때만('전주역'은 그대로) 뗀다
-const PREFIX = /^(전북특별자치도|전라북도|전북도|전북(?=전주)|전주시|전주(?=..)|완산구(?=.)|덕진구(?=.))/;
+const PREFIX = REGION.geocoder.prefix;
 function stripPrefix(k) {
   for (let i = 0; i < 4; i++) { const t = k.replace(PREFIX, ""); if (t === k) break; k = t; }
   return k;
 }
 // 이름 하나에서 만드는 다른 표기들(대학교 → 대·대학, 고등학교 → 고, 호성동1가 → 호성1가, 끝의 '아파트' 빼기)
-const VARIANT_RULES = [
-  [/아파트$/, ""], [/대학교병원/, "대병원"], [/대학교/, "대"], [/대학교/, "대학"],
-  [/여자고등학교$/, "여고"], [/고등학교$/, "고"], [/여자중학교$/, "여중"], [/중학교$/, "중"], [/초등학교$/, "초"],
-  [/^(\D+)동(\d+가)$/, "$1$2"],
-];
+const VARIANT_RULES = REGION.geocoder.variants;
 function nameVariants(k) {
   const out = [stripPrefix(k)];
   for (const base of [k, out[0]]) for (const [re, to] of VARIANT_RULES) { const t = base.replace(re, to); if (t !== base && t.length >= 2) out.push(t); }
@@ -70,7 +68,7 @@ function indexOf(places) {
     for (const a of alias) add(a, 0.97);
     for (const k of [name, ...alias]) for (const v of nameVariants(k)) add(v, 0.93);
     // 묶음 이름: 효자1동 → 효자동, 호성동1가 → 호성동 ('효자동'을 찾으면 효자1~5동·효자동1~3가가 함께 나온다)
-    const group = p.kind === "dong" ? name.replace(/^(\D+)\d+동$/, "$1동") : p.kind === "jibun" ? name.replace(/^(\D+동)\d+가$/, "$1") : name;
+    const group = p.kind === "dong" ? name.replace(/^(\D+)\d+동$/, tr("$1동")) : p.kind === "jibun" ? name.replace(/^(\D+동)\d+가$/, "$1") : name;
     if (group !== name) add(group, 0.85);
     return { p, keys: [...keys] };
   });
@@ -158,7 +156,7 @@ export function parseAddress(q) {
   const s = String(q ?? "").normalize("NFC").trim().replace(/\s*번지$/, "");
   const m = s.match(/^(.+?[가-힣\d](?:로|길|동|가|리))\s*(산\s*)?(\d{1,5})(?:\s*-\s*(\d{1,5}))?$/);
   if (!m) return null;
-  return { base: m[1].trim(), num: `${m[2] ? "산" : ""}${m[3]}${m[4] ? `-${m[4]}` : ""}` };
+  return { base: m[1].trim(), num: `${m[2] ? tr("산") : ""}${m[3]}${m[4] ? `-${m[4]}` : ""}` };
 }
 
 // OSM Nominatim으로 번지·건물까지 찾기(전주 범위 안, 1초에 1번 이하). 실패하면 빈 배열
@@ -167,9 +165,9 @@ export async function geocode(q) {
   const wait = 1100 - (Date.now() - lastGeocode);
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
   lastGeocode = Date.now();
-  const text = /전주/.test(q) ? q : `전주시 ${q}`;
-  const [w, s, e, n] = JEONJU.bbox;
-  const url = `${NOMINATIM}?format=jsonv2&limit=5&countrycodes=kr&accept-language=ko&bounded=1&viewbox=${w},${n},${e},${s}&q=${encodeURIComponent(text)}`;
+  const text = REGION.geocoder.query(q);
+  const [w, s, e, n] = REGION.bbox;
+  const url = `${NOMINATIM}?format=jsonv2&limit=5&countrycodes=${REGION.geocoder.countrycodes}&accept-language=${REGION.geocoder.acceptLanguage}&bounded=1&viewbox=${w},${n},${e},${s}&q=${encodeURIComponent(text)}`;
   try {
     const r = await fetch(url, { headers: { Accept: "application/json" } });
     if (!r.ok) return [];
@@ -187,9 +185,9 @@ async function nominatimSearch(q) {
   const wait = 1100 - (Date.now() - lastGeocode); // Nominatim 이용 정책: 1초에 1번 이하
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
   lastGeocode = Date.now();
-  const text = /전주/.test(q) ? q : `전주시 ${q}`;
-  const [w, s, e, n] = JEONJU.bbox;
-  const url = `${NOMINATIM}?format=jsonv2&addressdetails=1&limit=6&countrycodes=kr&accept-language=ko&bounded=1&viewbox=${w},${n},${e},${s}&q=${encodeURIComponent(text)}`;
+  const text = REGION.geocoder.query(q);
+  const [w, s, e, n] = REGION.bbox;
+  const url = `${NOMINATIM}?format=jsonv2&addressdetails=1&limit=6&countrycodes=${REGION.geocoder.countrycodes}&accept-language=${REGION.geocoder.acceptLanguage}&bounded=1&viewbox=${w},${n},${e},${s}&q=${encodeURIComponent(text)}`;
   const r = await fetch(url, { headers: { Accept: "application/json" } });
   if (!r.ok) return [];
   return (await r.json()).map(x => {
@@ -200,8 +198,8 @@ async function nominatimSearch(q) {
   });
 }
 async function photonSearch(q) {
-  const [w, s, e, n] = JEONJU.bbox;
-  const r = await fetch(`${PHOTON}?limit=6&lat=${JEONJU.lat}&lon=${JEONJU.lon}&bbox=${w},${s},${e},${n}&q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } });
+  const [w, s, e, n] = REGION.bbox;
+  const r = await fetch(`${PHOTON}?limit=6&lat=${REGION.center.lat}&lon=${REGION.center.lon}&bbox=${w},${s},${e},${n}&q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } });
   if (!r.ok) return [];
   return ((await r.json()).features || []).map(f => {
     const p = f.properties || {}, [lon, lat] = f.geometry.coordinates, num = p.housenumber || null;
@@ -218,7 +216,7 @@ export async function geocodeAll(q) {
   const [a, b] = await Promise.all([settle(nominatimSearch(q)), settle(photonSearch(q))]);
   const out = [];
   for (const h of [...a, ...b]) {
-    if (!h.name || !Number.isFinite(h.lon) || !insideJeonju(h.lon, h.lat)) continue;
+    if (!h.name || !Number.isFinite(h.lon) || !insideRegion(h.lon, h.lat)) continue;
     if (out.some(o => distanceM(o.lon, o.lat, h.lon, h.lat) < 60)) continue;
     out.push(h);
   }
@@ -249,7 +247,7 @@ export async function resolveQuery(places, q, { geocoder = geocodeAll } = {}) {
   // 같은 번지의 여러 건물(캠퍼스 등)은 1km 안에 모이면 같은 곳으로 본다
   if (numOk.length && numOk.every(e => distanceM(numOk[0].lon, numOk[0].lat, e.lon, e.lat) < 1000)) return { pick: numOk[0], candidates: near, external: true };
   const candidates = [...near];
-  if (anchor) candidates.push({ ...anchor, note: "번지는 못 찾았어요 · 중심으로" });
+  if (anchor) candidates.push({ ...anchor, note: tr("번지는 못 찾았어요 · 중심으로") });
   return { candidates, external: true, anchor };
 }
 
@@ -265,7 +263,7 @@ export async function reverseGeocode(lon, lat, { retry = 1 } = {}) {
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
     lastGeocode = Date.now();
     try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=ko&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`, { headers: { Accept: "application/json" } });
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=${REGION.geocoder.acceptLanguage}&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`, { headers: { Accept: "application/json" } });
       if (r.status === 429) { await new Promise(res => setTimeout(res, 2000)); continue; }
       if (!r.ok) return null;
       const a = (await r.json()).address || {};
@@ -281,15 +279,12 @@ export async function reverseGeocode(lon, lat, { retry = 1 } = {}) {
 
 export function locate() {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("이 기기에서는 위치를 쓸 수 없습니다."));
+    if (!navigator.geolocation) return reject(new Error(tr("이 기기에서는 위치를 쓸 수 없습니다.")));
     navigator.geolocation.getCurrentPosition(
       pos => resolve({ lon: pos.coords.longitude, lat: pos.coords.latitude, acc: pos.coords.accuracy }),
-      err => reject(new Error(err.code === 1 ? "위치 권한이 거부되었습니다." : "위치를 가져오지 못했습니다.")),
+      err => reject(new Error(err.code === 1 ? tr("위치 권한이 거부되었습니다.") : tr("위치를 가져오지 못했습니다."))),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   });
 }
 
-export function insideJeonju(lon, lat) {
-  const [w, s, e, n] = JEONJU.bbox;
-  return lon >= w && lon <= e && lat >= s && lat <= n;
-}
+export const insideJeonju = insideRegion; // 옛 이름(원본 저장소와의 호환)

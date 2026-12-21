@@ -2,6 +2,7 @@
 // deck.gl은 3D를 처음 켤 때만 불러온다. 나무 높이·수관폭은 흉고로 추정한 값(data/tree_form.json)이다.
 
 import { estimateForm } from "./treeform.js";
+import { tr } from "./i18n.js";
 
 const DECK_URL = "https://unpkg.com/deck.gl@9.4.0/dist.min.js";
 const MIN_ZOOM_3D = 15;
@@ -69,8 +70,8 @@ function loadDeck() {
   deckLoading ||= new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = DECK_URL;
-    s.onload = () => (window.deck ? resolve(window.deck) : reject(new Error("deck.gl 없음")));
-    s.onerror = () => reject(new Error("deck.gl을 불러오지 못했습니다"));
+    s.onload = () => (window.deck ? resolve(window.deck) : reject(new Error(tr("deck.gl 없음"))));
+    s.onerror = () => reject(new Error(tr("deck.gl을 불러오지 못했습니다")));
     document.head.append(s);
   });
   return deckLoading;
@@ -165,7 +166,7 @@ export function createMap3D({ map, T, speciesInfo, form, token, cuts, onSelect, 
     overlay.setProps({ layers: layers() });
     const showPoints = !on || map.getZoom() < MIN_ZOOM_3D;
     if (map.getLayer("trees")) map.setLayoutProperty("trees", "visibility", showPoints ? "visible" : "none");
-    onStatus(on && map.getZoom() < MIN_ZOOM_3D ? "확대하면 나무가 입체로 보입니다." : "");
+    onStatus(on && map.getZoom() < MIN_ZOOM_3D ? tr("확대하면 나무가 입체로 보입니다.") : "");
   }
 
   function addBuildings() {
@@ -204,7 +205,7 @@ export function createMap3D({ map, T, speciesInfo, form, token, cuts, onSelect, 
     isOn: () => on,
     colorMode: () => colorMode,
     async enable() {
-      onStatus("3D 도구를 불러오는 중입니다.");
+      onStatus(tr("3D 도구를 불러오는 중입니다."));
       const D = await loadDeck();
       if (!overlay) {
         overlay = new D.MapboxOverlay({
@@ -212,7 +213,7 @@ export function createMap3D({ map, T, speciesInfo, form, token, cuts, onSelect, 
           getTooltip: ({ object }) => {
             if (object === null || object === undefined || !geom[object]) return null;
             const g = geom[object];
-            return { text: `${T.species[T.sp[object]]} · 흉고 ${T.dbh[object]}cm\n추정 높이 ${g.h.toFixed(0)}m · 수관폭 ${g.cw.toFixed(0)}m` };
+            return { text: tr("{object} · 흉고 {object2}cm\n추정 높이 {h}m · 수관폭 {cw}m", { object: tr(T.species[T.sp[object]]), object2: T.dbh[object], h: g.h.toFixed(0), cw: g.cw.toFixed(0) }) };
           },
         });
         map.addControl(overlay);

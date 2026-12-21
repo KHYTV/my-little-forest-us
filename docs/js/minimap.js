@@ -1,5 +1,6 @@
 // 작은 위치 지도(MapLibre + OpenFreeMap). 처음 쓸 때만 라이브러리를 불러온다.
 // 동네 찾기(기준 위치 + 근처 나무)와 나무 프로필(한 그루 위치)에서 쓴다.
+import { tr } from "./i18n.js";
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
 const STYLES = { light: "https://tiles.openfreemap.org/styles/positron", dark: "https://tiles.openfreemap.org/styles/dark" };
@@ -18,7 +19,7 @@ export function loadMapLibre() {
       const s = document.createElement("script");
       s.src = MAPLIBRE_JS;
       s.onload = () => resolve(window.maplibregl);
-      s.onerror = () => { loading = null; reject(new Error("지도 라이브러리를 불러오지 못했습니다.")); };
+      s.onerror = () => { loading = null; reject(new Error(tr("지도 라이브러리를 불러오지 못했습니다."))); };
       document.head.append(s);
     });
   }

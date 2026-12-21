@@ -1,18 +1,20 @@
 // 검색창 자동완성: 검색창 아래 드롭다운(종류·소속 표시, 일치 글자 강조, 터치·키보드).
 // 키 입력 때는 기기 안 지명 사전(gazetteer.json)만 찾고, 외부 지오코딩은 Enter·검색 때 home.js가 부른다.
 import { searchPlacesScored, matchRanges } from "./geo.js";
+import { tr } from "./i18n.js";
+import { REGION } from "./region.js";
 
-export const KIND_LABEL = { gu: "구", dong: "행정동", jibun: "법정동", road: "도로", poi: "장소", apt: "아파트", addr: "주소" };
-export const kindLabel = p => (p.kind === "poi" && p.cat) ? p.cat : (KIND_LABEL[p.kind] || p.kind || "장소");
+export const KIND_LABEL = { gu: tr("구"), dong: tr("행정동"), jibun: tr("법정동"), road: tr("도로"), poi: tr("장소"), apt: tr("아파트"), addr: tr("주소") };
+export const kindLabel = p => (p.kind === "poi" && p.cat) ? p.cat : (KIND_LABEL[p.kind] || p.kind || tr("장소"));
 
 // 보조 표기: 소속 구·행정동
 export function placeSub(p) {
   if (p.note) return p.note;
-  if (p.kind === "addr") return [p.sub, `${p.source || "지도"} 검색 결과`].filter(Boolean).join(" · ");
-  if (p.kind === "gu") return "전주시";
-  if (p.kind === "dong") return p.gu || "전주시";
-  if (p.kind === "road") return p.gu ? `${p.gu} 일대 도로` : "도로";
-  const hjd = p.hjd && p.hjd !== p.name ? `${p.hjd}${p.kind === "jibun" ? " 행정동" : ""}` : null;
+  if (p.kind === "addr") return [p.sub, tr("{source} 검색 결과", { source: p.source || tr("지도") })].filter(Boolean).join(" · ");
+  if (p.kind === "gu") return tr(REGION.city);
+  if (p.kind === "dong") return p.gu || tr(REGION.city);
+  if (p.kind === "road") return p.gu ? tr("{gu} 일대 도로", { gu: p.gu }) : tr("도로");
+  const hjd = p.hjd && p.hjd !== p.name ? `${p.hjd}${p.kind === "jibun" ? tr(" 행정동") : ""}` : null;
   return [p.gu, hjd].filter(Boolean).join(" · ");
 }
 
@@ -46,7 +48,7 @@ function highlighted(name, q) {
  */
 export function createSearchBox({ input, form, places, onChoose, onSubmit }) {
   const id = `ac-${Math.random().toString(36).slice(2, 7)}`;
-  const list = el("ul", { class: "ac-list", id, role: "listbox", "aria-label": "검색 후보", hidden: true });
+  const list = el("ul", { class: "ac-list", id, role: "listbox", "aria-label": tr("검색 후보"), hidden: true });
   form.classList.add("ac-host");
   form.append(list);
   input.setAttribute("role", "combobox");
@@ -87,10 +89,10 @@ export function createSearchBox({ input, form, places, onChoose, onSubmit }) {
         onpointerdown: e => e.preventDefault(), // 입력창 포커스를 잃지 않게(모바일 키보드 깜빡임 방지)
         onclick: () => pick(i) },
         p.submit
-          ? [el("span", { class: "ac-kind", "data-kind": "search" }, "검색"), el("span", { class: "ac-txt" }, el("span", { class: "ac-name" }, `‘${p.name}’ 주소·건물로 찾기`), el("span", { class: "ac-sub" }, "번지·건물 이름은 지도 검색(OpenStreetMap)으로 찾아요"))]
+          ? [el("span", { class: "ac-kind", "data-kind": "search" }, tr("검색")), el("span", { class: "ac-txt" }, el("span", { class: "ac-name" }, tr("‘{name}’ 주소·건물로 찾기", { name: p.name })), el("span", { class: "ac-sub" }, tr("번지·건물 이름은 지도 검색(OpenStreetMap)으로 찾아요")))]
           : [el("span", { class: "ac-kind", "data-kind": p.kind }, kindLabel(p)),
              el("span", { class: "ac-txt" }, el("span", { class: "ac-name" }, ...highlighted(p.name, q)), el("span", { class: "ac-sub" }, placeSub(p)))])),
-      el("li", { class: "ac-src", role: "presentation" }, "지명: OpenStreetMap 기여자(ODbL) · 행정동 경계: 통계청"));
+      el("li", { class: "ac-src", role: "presentation" }, tr("지명: OpenStreetMap 기여자(ODbL) · 행정동 경계: 통계청")));
     list.hidden = !items.length;
     input.setAttribute("aria-expanded", String(!list.hidden));
     setActive(-1);
@@ -122,7 +124,7 @@ export function createSearchBox({ input, form, places, onChoose, onSubmit }) {
   return {
     close,
     // 외부 검색 뒤 후보 목록(사용자가 고른다)
-    showCandidates(rows, q, title = "어느 곳인가요? 골라 주세요") {
+    showCandidates(rows, q, title = tr("어느 곳인가요? 골라 주세요")) {
       clearTimeout(closeTimer);
       render(rows, { title, q, action: false });
     },

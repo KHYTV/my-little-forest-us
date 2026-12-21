@@ -4,6 +4,7 @@
 //   - 시트 내용이 바뀌면(새 검색·나무 선택 등으로 시트를 새로 그리면) 다시 펼친다.
 // 시트를 그리는 쪽(home.js·area.js·friends.js·register.js)은 지금처럼 첫 자식으로 <span class="handle">만 넣으면 된다.
 
+import { tr } from "./i18n.js";
 const SLOP = 8;          // 이만큼 움직여야 끌기로 본다(px)
 const DECIDE = 0.28;     // 접힌 높이와 펼친 높이 사이에서 이 비율 넘게 끌면 상태를 바꾼다
 const FLICK = 0.45;      // 손을 뗄 때 속도가 이보다 빠르면(px/ms) 거리와 상관없이 그 방향으로
@@ -16,7 +17,7 @@ export function initSheet(sheet) {
 
   const handle = () => (sheet.firstElementChild?.classList.contains("handle") ? sheet.firstElementChild : null);
   const collapsed = () => sheet.classList.contains("collapsed");
-  const label = c => (c ? "정보 펼치기" : "정보 접기");
+  const label = c => (c ? tr("정보 펼치기") : tr("정보 접기"));
 
   function decorate() {
     const h = handle();

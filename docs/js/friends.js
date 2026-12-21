@@ -4,6 +4,7 @@
 import { treeSVG, signatureColor, hashSeed, isConifer } from "./characters.js";
 import { addTreeLayers } from "./minimap.js";
 import { distanceM } from "./geo.js";
+import { tr, locale } from "./i18n.js";
 
 export const AREA_MIN_ZOOM = 16;   // 이 확대부터 화면 안 가로수를 점으로 불러온다
 export const AREA_LIMIT = 1500;    // 한 화면에 그리는 최대 그루(화면 가운데에서 가까운 순)
@@ -120,14 +121,14 @@ function refreshArea() {
 function renderBar(z = mm?.map.getZoom() ?? 0, n = 0) {
   if (!bar) return;
   const count = friendPoints(ctx.state.my).length;
-  const chip = el("button", { type: "button", class: "friends-chip", id: "friendsChip", "aria-label": `내 나무 ${count}그루 목록`, onclick: openList },
-    svg(HEART), `내 나무 ${count}`);
+  const chip = el("button", { type: "button", class: "friends-chip", id: "friendsChip", "aria-label": tr("내 나무 {count}그루 목록", { count }), onclick: openList },
+    svg(HEART), tr("내 나무 {count}", { count }));
   let area = null;
   if (mm && z < AREA_MIN_ZOOM - 0.01) {
     area = el("button", { type: "button", class: "friends-area-btn", id: "friendsAreaBtn",
-      onclick: () => mm.map.easeTo({ zoom: AREA_MIN_ZOOM, duration: 400 }) }, "이 지역 가로수 보기");
+      onclick: () => mm.map.easeTo({ zoom: AREA_MIN_ZOOM, duration: 400 }) }, tr("이 지역 가로수 보기"));
   } else if (mm && n) {
-    area = el("span", { class: "friends-area-note", id: "friendsAreaNote" }, `화면 안 ${n.toLocaleString("ko-KR")}그루${n >= AREA_LIMIT ? "+" : ""} · 점을 눌러 친구 맺기`);
+    area = el("span", { class: "friends-area-note", id: "friendsAreaNote" }, tr("화면 안 {KR}그루{AREA_LIMIT} · 점을 눌러 친구 맺기", { KR: n.toLocaleString(locale()), AREA_LIMIT: n >= AREA_LIMIT ? "+" : "" }));
   }
   bar.replaceChildren(...[chip, area].filter(Boolean));
 }
@@ -138,9 +139,9 @@ export function syncFriends() {
   if (!mm || !window.maplibregl) return;
   for (const m of markers) m.remove();
   markers = friendPoints(ctx.state.my).map(t => {
-    const node = el("button", { type: "button", class: "friends-pin", "data-id": t.id, style: `--c:${colorOf(t)}`, "aria-label": `내 나무 ${t.name}`,
+    const node = el("button", { type: "button", class: "friends-pin", "data-id": t.id, style: `--c:${colorOf(t)}`, "aria-label": tr("내 나무 {name}", { name: t.name }),
       onclick: e => { e.stopPropagation(); focusFriend(t.id); } },
-      el("span", { class: "friends-heart" }, svg(HEART)), el("span", { class: "friends-name" }, t.name || t.species || "내 나무"));
+      el("span", { class: "friends-heart" }, svg(HEART)), el("span", { class: "friends-name" }, t.name || (t.species && tr(t.species)) || tr("내 나무")));
     return new window.maplibregl.Marker({ element: node, anchor: "center" }).setLngLat([t.lon, t.lat]).addTo(mm.map);
   });
 }
@@ -153,7 +154,7 @@ export function focusFriend(id) {
   if (!ok(lon) || !ok(lat)) return false;
   const near = ctx.state.near;
   near.center = { lon, lat };
-  near.label = `${t?.name || (i >= 0 ? ctx.T.species[ctx.T.sp[i]] : "나무")} 주변`;
+  near.label = tr("{i} 주변", { i: t?.name || (i >= 0 ? tr(ctx.T.species[ctx.T.sp[i]]) : tr("나무")) });
   const open = () => {
     ctx.runNear();
     if (i >= 0) ctx.selectTree(i);
@@ -173,10 +174,10 @@ function showLooseCard(t) {
   if (!sheet) return;
   sheet.classList.remove("empty");
   sheet.replaceChildren(el("span", { class: "handle" }),
-    el("div", { class: "head" }, el("h2", {}, t.name || "내 나무"), el("span", { class: "sub" }, t.species || "")),
-    el("p", { class: "caption" }, "직접 등록한 나무예요."),
-    el("div", { class: "action-row" }, el("a", { class: "btn big", href: `#tree/${encodeURIComponent(t.id)}` }, "내 나무 보기"),
-      el("button", { type: "button", class: "btn big ghost", onclick: () => ctx.backToList() }, "목록으로")));
+    el("div", { class: "head" }, el("h2", {}, t.name || tr("내 나무")), el("span", { class: "sub" }, t.species ? tr(t.species) : "")),
+    el("p", { class: "caption" }, tr("직접 등록한 나무예요.")),
+    el("div", { class: "action-row" }, el("a", { class: "btn big", href: `#tree/${encodeURIComponent(t.id)}` }, tr("내 나무 보기")),
+      el("button", { type: "button", class: "btn big ghost", onclick: () => ctx.backToList() }, tr("목록으로"))));
 }
 
 /** '내 나무' 칩: 친구 나무 목록(내 위치 또는 지도 가운데에서의 거리)을 아래 시트에 보여 준다. */
@@ -189,25 +190,25 @@ function openList() {
   const ref = gps || (c ? { lon: c.lng, lat: c.lat } : null);
   const rows = friendRows(ctx.state.my, ref);
   const close = el("button", { type: "button", class: "btn ghost small", onclick: () => (near.center ? ctx.backToList() : sheet.replaceChildren(el("span", { class: "handle" }),
-    el("div", { class: "head" }, el("h2", {}, "어디의 가로수를 볼까요?")), el("p", { class: "caption" }, "검색창에 동·도로·주소를 넣거나 ⌖ 를 눌러 내 위치 주변을 보세요."))) }, "닫기");
+    el("div", { class: "head" }, el("h2", {}, tr("어디의 가로수를 볼까요?"))), el("p", { class: "caption" }, tr("검색창에 동·도로·주소를 넣거나 ⌖ 를 눌러 내 위치 주변을 보세요.")))) }, tr("닫기"));
   sheet.classList.toggle("empty", !rows.length);
   if (!rows.length) {
-    sheet.replaceChildren(el("span", { class: "handle" }), el("div", { class: "head" }, el("h2", {}, "아직 친구 나무가 없어요"), close),
-      el("p", { class: "caption" }, "지도를 확대해 가로수 점을 누르면 어디서든 친구를 맺을 수 있어요."));
+    sheet.replaceChildren(el("span", { class: "handle" }), el("div", { class: "head" }, el("h2", {}, tr("아직 친구 나무가 없어요")), close),
+      el("p", { class: "caption" }, tr("지도를 확대해 가로수 점을 누르면 어디서든 친구를 맺을 수 있어요.")));
     return;
   }
   const fitAll = rows.length > 1 && mm ? el("button", { type: "button", class: "btn ghost small", onclick: () => {
     // 카드를 열 때 easeTo가 남긴 아래 여백이 겹치면 fitBounds가 맞추지 못해 먼저 비운다
     mm.map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
     mm.fit(rows.map(r => r.t), { top: 150, bottom: Math.round((mm.map.getContainer().clientHeight || 600) * 0.5), left: 40, right: 120 });
-  } }, "모두 보기") : null;
+  } }, tr("모두 보기")) : null;
   sheet.replaceChildren(el("span", { class: "handle" }),
-    el("div", { class: "head" }, el("h2", {}, `내 나무 ${rows.length}그루`), el("span", { class: "friends-head-btns" }, fitAll, close)),
-    el("p", { class: "caption" }, ref ? `${gps ? "내 위치" : "지도 가운데"}에서 가까운 순 · 누르면 그 나무로 가요` : "누르면 그 나무로 가요"),
+    el("div", { class: "head" }, el("h2", {}, tr("내 나무 {rows}그루", { rows: rows.length })), el("span", { class: "friends-head-btns" }, fitAll, close)),
+    el("p", { class: "caption" }, ref ? tr("{gps}에서 가까운 순 · 누르면 그 나무로 가요", { gps: gps ? tr("내 위치") : tr("지도 가운데") }) : tr("누르면 그 나무로 가요")),
     el("div", { class: "tree-rows", id: "friendsList" }, ...rows.map(({ t, d }) => el("button", { type: "button", class: "row-tree", "data-friend": t.id, onclick: () => focusFriend(t.id) },
       el("span", { class: "av", style: `background:color-mix(in srgb, ${colorOf(t)} 16%, var(--surface))` },
         t.species ? svg(treeSVG({ species: t.species, info: t.info || ctx.S.species_info[t.species], dbh: t.dbh || 15, form: ctx.FORM, season: ctx.season, style: "character", seed: hashSeed(t.id), size: 66, label: t.name })) : null),
-      el("span", { class: "txt" }, el("b", {}, el("span", { class: "friends-mini-heart" }, svg(HEART)), `${t.name} · ${t.species || "나무"}`),
+      el("span", { class: "txt" }, el("b", {}, el("span", { class: "friends-mini-heart" }, svg(HEART)), `${t.name} · ${t.species ? tr(t.species) : tr("나무")}`),
         el("span", {}, [t.road, t.dong].filter(Boolean).join(" · ") || "")),
       el("span", { class: "dist" }, distText(d))))));
   sheet.scrollTop = 0;

@@ -3,7 +3,9 @@
 // 화면은 이 파일의 userRecord()로 원본 나무(treeRecord)와 같은 모양의 기록을 받아 쓴다.
 import { simulateTree, pointEstimate, circumferenceToDbh } from "./carbon.js";
 import { estimateForm } from "./treeform.js";
-import { nearestTrees, insideJeonju } from "./geo.js";
+import { nearestTrees } from "./geo.js";
+import { insideRegion } from "./region.js";
+import { tr } from "./i18n.js";
 
 const NAME = "wg-user-trees", VERSION = 1, STORE = "trees";
 let dbp = null;
@@ -20,7 +22,7 @@ function open() {
     const req = indexedDB.open(NAME, VERSION);
     req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: "id" }); };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => { console.warn("등록 나무 저장소를 열 수 없어 메모리에만 둡니다.", req.error); resolve(null); };
+    req.onerror = () => { console.warn(tr("등록 나무 저장소를 열 수 없어 메모리에만 둡니다."), req.error); resolve(null); };
   });
   return dbp;
 }
@@ -51,7 +53,7 @@ export function insidePolygon(lon, lat, geo) {
     if (g?.type === "Polygon") polys.push(g.coordinates);
     else if (g?.type === "MultiPolygon") polys.push(...g.coordinates);
   }
-  if (!polys.length) return insideJeonju(lon, lat);
+  if (!polys.length) return insideRegion(lon, lat);
   const inRing = ring => {
     let inside = false;
     for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
@@ -89,11 +91,11 @@ export function userRecord(u, { S, P, FORM }) {
   }
   const place = u.place || {};
   return {
-    i: -1, id: u.id, species, info, road: place.road || place.dong || u.dong || "우리 동네", dong: u.dong || null, section: null, dongEdge: false,
-    grade: "시민 등록", dbh: dbh ? Math.round(dbh * 10) / 10 : null, block: false, seq: est.seq, annualKg: est.annualKg, lon: u.lon, lat: u.lat, heightM: est.heightM,
+    i: -1, id: u.id, species, info, road: place.road || place.dong || u.dong || tr("우리 동네"), dong: u.dong || null, section: null, dongEdge: false,
+    grade: tr("시민 등록"), dbh: dbh ? Math.round(dbh * 10) / 10 : null, block: false, seq: est.seq, annualKg: est.annualKg, lon: u.lon, lat: u.lat, heightM: est.heightM,
     user: true, verified: Boolean(u.verified), origin: u.origin || "mine", speciesSource: u.species && S.species_info[u.species] && u.species !== "기타" ? (u.speciesSource || "user") : "unknown",
     ai: u.ai || null, acc: u.acc ?? null, created: u.created, place, photo: u.photo || null, circ: u.circ || null, shared: Boolean(u.shared),
   };
 }
 function seedOf(id) { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
-export const SOURCE_KO = { user: "등록한 사람이 고름", ai: "AI 추정(사람이 확정)", unknown: "모름" };
+export const SOURCE_KO = { user: tr("등록한 사람이 고름"), ai: tr("AI 추정(사람이 확정)"), unknown: tr("모름") };

@@ -8,6 +8,25 @@
 
 > 탄소 수치는 일부 계수가 검증 전 가정값이라 방법 시연용이다. 보고서나 정책 근거로 인용하지 않는다.
 
+## 미국판(My Little Forest US)과 다지역·다국어 구조
+
+이 저장소는 [KHYTV/woori-garosu](https://github.com/KHYTV/woori-garosu)(전주)의 git 이력을 그대로 이어받은 미국판이다. 원본은 `upstream` 리모트로 두고,
+양쪽에 다 필요한 수정은 `git cherry-pick`으로 주고받는다. 통합(한 코드 + 지역 팩)을 쉽게 하려고 다음 세 가지를 지킨다.
+
+1. **한국어 원문이 번역 키.** 화면 글자는 전부 `tr("한국어 원문")` 또는 `tr("{name}이(가) …", { name })`(`docs/js/i18n.js`)로 감싼다.
+   사전(`docs/i18n/en.js`)에 없거나 한국어 모드면 원문이 그대로 나오므로, 같은 수정을 전주 저장소에 가져가도 화면이 바뀌지 않는다.
+   변수 뒤의 `이(가)·은(는)·을(를)·과(와)·으로(로)·이에요(예요)` 표기는 한국어에서 받침에 맞게 하나만 남고, 영어 문장에는 애초에 없다.
+   `{city}·{agency}·{edition}·{registry}·{tz}`는 vars 없이도 지역 설정에서 채워진다. 데이터 라벨(활동 이름, 수종 이름, 레벨 이름)도 표시할 때 `tr()`을 거친다.
+2. **지역에 묶인 값은 `docs/regions/<지역>.js` 한 곳에.** 지명·좌표·범위·지오코더 규칙·지도 링크·출처 표기·동네 단위 이름·수종표(캐릭터 원형·상징색·수관 넓은 수종·인트로 대표종).
+   코드는 `docs/js/region.js`의 `REGION`·`insideRegion()`·`data("trees.json")`로만 읽는다. 배포 하나에 지역 하나(`DEFAULT_REGION`)이고, 시험은 `?region=reno&lang=en`으로 한다.
+   기본 언어 `DEFAULT_LANG`은 브라우저에서만 적용된다(미국판 `en`). Node 테스트는 데이터 언어(ko)로 돌고 `WG_LANG=en`으로 바꿀 수 있다.
+3. **파일 이름·폴더 구조·Supabase SQL은 원본과 같게.** 전주 데이터(`docs/data/`)도 그대로 두어 영어 UI를 바로 볼 수 있다. 리노 자료는 `docs/data/reno/`에 들어간다(`regions/reno.js`의 `dataDir`).
+
+검사: `node tests/web_i18n.mjs` — 코드·지역 설정·activities.json·HTML의 모든 한국어 키가 영어 사전에 있는지, `{변수}` 이름이 맞는지, 감싸지 않은 한글 리터럴이 없는지, 조사 처리가 맞는지.
+
+리노(네바다)·UNR 캠퍼스 적용 메모: 리노시 공공수목 약 2.2만 그루(TreeKeeper, 미공개)와 UNR 캠퍼스 레이어(ArcGIS 공개, 4,007그루 위치, 속성은 코드만)가 있다.
+수종·흉고가 든 자료를 받으면 `pipeline`에 ArcGIS FeatureServer 어댑터를 붙여 같은 `trees.json`을 만들고, `regions/reno.js`의 수종표를 실제 수종 이름에 맞춘다.
+
 ## 웹 데모 (`docs/`)
 
 GitHub Pages가 `main` 브랜치의 `docs/`를 그대로 배포한다.

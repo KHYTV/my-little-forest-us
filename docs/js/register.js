@@ -8,6 +8,8 @@ import { db, compressImage } from "./db.js";
 import { takePhoto } from "./camera.js";
 import { userTrees, userRecord, newUserTreeId, insidePolygon, guessDong, isUserTreeId, SOURCE_KO } from "./usertrees.js";
 import * as cloud from "./cloud.js";
+import { tr, locale } from "./i18n.js";
+import { REGION, data } from "./region.js";
 
 let C = null;                 // home.js가 넘겨주는 화면 도구와 상태
 const local = new Map();      // 이 기기에 저장된 등록 나무(내가 등록 + 친구 맺으며 받아 둔 공유 나무)
@@ -29,7 +31,7 @@ export async function init(ctx) {
   for (const u of await userTrees.all()) local.set(u.id, u);
   try { const r = await fetch("data/boundary.geojson"); if (r.ok) boundary = await r.json(); } catch { /* 사각 범위로 */ }
   // (선택) Pl@ntNet 키가 설정돼 있으면 AI 수종 인식에 먼저 쓴다. 기본은 없음
-  fetch("data/backend.json").then(r => (r.ok ? r.json() : null)).then(b => { plantnetKey = b?.plantnet_key || null; }).catch(() => {});
+  fetch(data("backend.json")).then(r => (r.ok ? r.json() : null)).then(b => { plantnetKey = b?.plantnet_key || null; }).catch(() => {});
 }
 export const isUserTree = isUserTreeId;
 export const active = () => Boolean(reg);
@@ -44,7 +46,7 @@ export function record(id) {
 const inside = (lon, lat) => insidePolygon(lon, lat, boundary);
 const colorOf = r => signatureColor(r.species, r.info);
 const avatarSvg = (r, size, mood = "happy") => C.svg(treeSVG({ species: r.species, info: r.info, dbh: r.dbh || 15, form: C.FORM, season: C.season, style: "character", mood, seed: hashSeed(r.id), size, label: r.species }));
-const speciesLabel = r => (r.speciesSource === "unknown" ? "수종 모름" : r.species);
+const speciesLabel = r => (r.speciesSource === "unknown" ? tr("수종 모름") : r.species);
 
 // ---------- 온라인(선택) ----------
 // 서버에 user_trees 표·함수가 없으면 조용히 기기 저장만 한다
@@ -70,7 +72,7 @@ async function fetchShared() {
     // 목록을 보고 있을 때만 새로 받은 공유 나무를 목록에 반영한다(카드·등록 중에는 그대로)
     const sheet = $("#mapSheet");
     if (added && !reg && C.state.near.center && C.state.near.picked == null && sheet && !sheet.querySelector(".detail-head")) C.backToList();
-  } catch (err) { console.warn("공유 나무를 불러오지 못했어요", err); }
+  } catch (err) { console.warn(tr("공유 나무를 불러오지 못했어요"), err); }
 }
 
 // ---------- 지도 ----------
@@ -109,7 +111,7 @@ function paint() {
       ids.add(u.id);
       const r = userRecord(u, C), mine = C.myTree(u.id);
       feats.push({ type: "Feature", geometry: { type: "Point", coordinates: [r.lon, r.lat] },
-        properties: { id: r.id, color: colorOf(r), shared: r.origin === "shared", label: mine ? mine.name : `${speciesLabel(r)} · 시민 등록` } });
+        properties: { id: r.id, color: colorOf(r), shared: r.origin === "shared", label: mine ? mine.name : tr("{r} · 시민 등록", { r: speciesLabel(r) }) } });
     }
   }
   mm.map.getSource("user-trees")?.setData({ type: "FeatureCollection", features: feats });
@@ -124,11 +126,11 @@ export function mountMapUI(box) {
   if (!top || top.querySelector(".user-reg-bar")) return;
   top.append(
     el("div", { class: "user-reg-bar" },
-      el("span", { class: "user-legend", id: "userLegend", hidden: true }, el("i"), "시민 등록 · 미검증"),
-      el("button", { type: "button", class: "user-reg-btn", onclick: startRegister }, C.svg(ICON.plus), "나무 등록")),
+      el("span", { class: "user-legend", id: "userLegend", hidden: true }, el("i"), tr("시민 등록 · 미검증")),
+      el("button", { type: "button", class: "user-reg-btn", onclick: startRegister }, C.svg(ICON.plus), tr("나무 등록"))),
     el("div", { class: "user-reg-top" },
-      el("button", { type: "button", class: "sq-btn ink", "aria-label": "등록 그만두기", onclick: cancelRegister }, C.svg(ICON.close)),
-      el("span", { class: "map-pill", id: "userRegPill" }, "나무 등록")));
+      el("button", { type: "button", class: "sq-btn ink", "aria-label": tr("등록 그만두기"), onclick: cancelRegister }, C.svg(ICON.close)),
+      el("span", { class: "map-pill", id: "userRegPill" }, tr("나무 등록"))));
 }
 
 // 근처 목록에 반경 안의 등록 나무를 앞에 붙이고, 끝에 '직접 등록' 안내를 단다
@@ -149,7 +151,7 @@ export function decorateList(sheet) {
       return el("button", { type: "button", class: "row-tree user", "data-user": r.id, "aria-pressed": "false", onclick: () => openCard(r.id) },
         el("span", { class: "av", style: `background:${C.tint(r.species)}` }, avatarSvg(r, 66)),
         el("span", { class: "txt" }, el("b", {}, mine ? `${mine.name} · ${speciesLabel(r)}` : speciesLabel(r)),
-          el("span", {}, `시민 등록 · 미검증${r.dbh ? ` · 지름 ${C.nf(r.dbh)}cm` : ""}${mine ? " · 내 나무" : ""}`)),
+          el("span", {}, tr("시민 등록 · 미검증{cm}{mine}", { cm: r.dbh ? tr(" · 지름 {dbh}cm", { dbh: C.nf(r.dbh) }) : "", mine: mine ? tr(" · 내 나무") : "" }))),
         el("span", { class: "dist" }, `${Math.round(d)}m`));
     });
     let list = sheet.querySelector(".tree-rows");
@@ -158,18 +160,18 @@ export function decorateList(sheet) {
       sheet.querySelector(".head")?.after(list);
       sheet.classList.remove("empty");
       const h = sheet.querySelector(".head h2");
-      if (h) h.textContent = `시민 등록 나무 ${near.length}그루`;
+      if (h) h.textContent = tr("시민 등록 나무 {near}그루", { near: near.length });
     }
     list.prepend(...rows);
   }
-  sheet.append(el("div", { class: "user-reg-cta" }, el("span", {}, "찾는 나무가 목록에 없나요?"),
-    el("button", { type: "button", class: "btn small", onclick: startRegister }, "직접 등록하기")));
+  sheet.append(el("div", { class: "user-reg-cta" }, el("span", {}, tr("찾는 나무가 목록에 없나요?")),
+    el("button", { type: "button", class: "btn small", onclick: startRegister }, tr("직접 등록하기"))));
 }
 
 // ---------- 등록 흐름 ----------
-const STEPS = ["위치", "사진", "수종", "둘레"];
+const STEPS = [tr("위치"), tr("사진"), tr("수종"), tr("둘레")];
 function startRegister() {
-  if (!mm) { C.toast("지도를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.", true); return; }
+  if (!mm) { C.toast(tr("지도를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요."), true); return; }
   reg = { step: 1, pos: null, gps: null, gpsState: "finding", gpsError: null, how: null, photo: null, aiPhoto: null,
     species: null, source: "unknown", ai: null, aiState: null, circ: null, share: false };
   C.state.near.map?.setSelected(null);
@@ -201,7 +203,7 @@ function findGPS() {
   if (!reg) return;
   reg.gpsState = "finding"; reg.gpsError = null;
   renderStep();
-  if (!navigator.geolocation) { reg.gpsState = "fail"; reg.gpsError = "이 기기에서는 위치를 쓸 수 없어요."; renderStep(); return; }
+  if (!navigator.geolocation) { reg.gpsState = "fail"; reg.gpsError = tr("이 기기에서는 위치를 쓸 수 없어요."); renderStep(); return; }
   navigator.geolocation.getCurrentPosition(p => {
     if (!reg) return;
     reg.gps = { lon: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy };
@@ -212,7 +214,7 @@ function findGPS() {
   }, err => {
     if (!reg) return;
     reg.gpsState = "fail";
-    reg.gpsError = err.code === 1 ? "위치 권한이 꺼져 있어요." : "위치를 받지 못했어요.";
+    reg.gpsError = err.code === 1 ? tr("위치 권한이 꺼져 있어요.") : tr("위치를 받지 못했어요.");
     renderStep();
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
 }
@@ -221,7 +223,7 @@ function setPos(lon, lat, how) {
   reg.pos = { lon, lat };
   reg.how = how;
   if (!regMarker) {
-    const pin = el("div", { class: "user-pin", title: "끌어서 나무 자리에 맞춰요" }, el("span"));
+    const pin = el("div", { class: "user-pin", title: tr("끌어서 나무 자리에 맞춰요") }, el("span"));
     regMarker = new window.maplibregl.Marker({ element: pin, draggable: true, anchor: "bottom" }).setLngLat([lon, lat]).addTo(mm.map);
     regMarker.on("dragend", () => { const p = regMarker.getLngLat(); setPos(p.lng, p.lat, "drag"); });
   } else regMarker.setLngLat([lon, lat]);
@@ -229,14 +231,14 @@ function setPos(lon, lat, how) {
 }
 
 function sheetHead(title) {
-  $("#userRegPill").textContent = `나무 등록 · ${reg.step}/${STEPS.length} ${STEPS[reg.step - 1]}`;
+  $("#userRegPill").textContent = tr("나무 등록 · {step}/{STEPS} {step2}", { step: reg.step, STEPS: STEPS.length, step2: STEPS[reg.step - 1] });
   return [el("span", { class: "handle" }), el("div", { class: "head" }, el("h2", {}, title), el("span", { class: "sub" }, `${reg.step}/${STEPS.length}`)),
-    el("ol", { class: "user-steps", "aria-label": "등록 단계" }, ...STEPS.map((s, k) => el("li", { class: k + 1 < reg.step ? "done" : k + 1 === reg.step ? "now" : "" }, s)))];
+    el("ol", { class: "user-steps", "aria-label": tr("등록 단계") }, ...STEPS.map((s, k) => el("li", { class: k + 1 < reg.step ? "done" : k + 1 === reg.step ? "now" : "" }, s)))];
 }
 const go = step => { reg.step = step; renderStep(); };
-function navRow(next, { nextLabel = "다음", nextDisabled = false, back = true } = {}) {
+function navRow(next, { nextLabel = tr("다음"), nextDisabled = false, back = true } = {}) {
   return el("div", { class: "user-nav" },
-    back ? el("button", { type: "button", class: "btn ghost big", onclick: () => go(reg.step - 1) }, "이전") : el("span"),
+    back ? el("button", { type: "button", class: "btn ghost big", onclick: () => go(reg.step - 1) }, tr("이전")) : el("span"),
     el("button", { type: "button", class: "btn big", disabled: nextDisabled, onclick: next }, nextLabel));
 }
 function renderStep() {
@@ -255,35 +257,35 @@ function stepLocation() {
   const { pos, gps, gpsState } = reg;
   const ok = pos && inside(pos.lon, pos.lat);
   let status;
-  if (gpsState === "finding" && !pos) status = el("p", { class: "user-status" }, el("span", { class: "spinner" }), "내 위치를 찾는 중…");
-  else if (gpsState === "fail" && !pos) status = el("p", { class: "user-status warn" }, `${reg.gpsError} 지도를 눌러 나무가 서 있는 자리를 찍어 주세요.`);
+  if (gpsState === "finding" && !pos) status = el("p", { class: "user-status" }, el("span", { class: "spinner" }), tr("내 위치를 찾는 중…"));
+  else if (gpsState === "fail" && !pos) status = el("p", { class: "user-status warn" }, tr("{gpsError} 지도를 눌러 나무가 서 있는 자리를 찍어 주세요.", { gpsError: reg.gpsError }));
   else {
     const moved = gps && pos ? distanceM(gps.lon, gps.lat, pos.lon, pos.lat) : null;
     status = el("div", { class: "user-status" },
-      gps ? el("b", {}, `GPS 정확도 ±${Math.round(gps.acc)}m`) : el("b", {}, "지도에서 고른 위치"),
-      reg.how !== "gps" && moved !== null ? el("span", {}, ` · 핀을 GPS에서 ${Math.round(moved)}m 옮겼어요`) : null,
-      gps && gps.acc > 25 && reg.how === "gps" ? el("div", { class: "sub warn" }, "정확도가 낮아요. 핀을 끌어 실제 나무 자리에 맞춰 주세요.") : null);
+      gps ? el("b", {}, tr("GPS 정확도 ±{acc}m", { acc: Math.round(gps.acc) })) : el("b", {}, tr("지도에서 고른 위치")),
+      reg.how !== "gps" && moved !== null ? el("span", {}, tr(" · 핀을 GPS에서 {moved}m 옮겼어요", { moved: Math.round(moved) })) : null,
+      gps && gps.acc > 25 && reg.how === "gps" ? el("div", { class: "sub warn" }, tr("정확도가 낮아요. 핀을 끌어 실제 나무 자리에 맞춰 주세요.")) : null);
   }
   const body = [status,
-    el("p", { class: "caption left" }, "파란 핀을 끌거나 지도를 눌러 나무 줄기 자리에 맞춰요. 건물 안이면 밖에 나와서 다시 찾으면 더 정확해요.")];
-  if (pos && !ok) body.push(el("div", { class: "note-box warn" }, C.svg(ICON.info), el("span", {}, "전주시 밖이에요. 우리동네가로수는 전주 안의 나무만 등록할 수 있어요.")));
+    el("p", { class: "caption left" }, tr("파란 핀을 끌거나 지도를 눌러 나무 줄기 자리에 맞춰요. 건물 안이면 밖에 나와서 다시 찾으면 더 정확해요."))];
+  if (pos && !ok) body.push(el("div", { class: "note-box warn" }, C.svg(ICON.info), el("span", {}, tr("{city} 밖이에요. 우리동네가로수는 {city} 안의 나무만 등록할 수 있어요."))));
   // 이미 있는 나무와 겹치는지(대장 가로수 4m, 등록 나무 3m 안)
   if (ok) {
     const [pub] = nearestTrees(C.T, pos.lon, pos.lat, { radius: 4, limit: 1 });
     const dup = [...local.values(), ...remote.values()].find(u => distanceM(u.lon, u.lat, pos.lon, pos.lat) <= 3);
     if (pub) {
       const sp = C.T.species[C.T.sp[pub.i]];
-      body.push(el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, `${Math.round(pub.d)}m 옆에 대장에 있는 ${sp}가 있어요. 같은 나무라면 그 나무와 친구를 맺어 주세요. `,
-        el("button", { type: "button", class: "btn ghost small", onclick: () => { endRegister(); C.selectTree(pub.i); } }, "그 나무 보기"))));
+      body.push(el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, tr("{d}m 옆에 대장에 있는 {sp}가 있어요. 같은 나무라면 그 나무와 친구를 맺어 주세요. ", { d: Math.round(pub.d), sp: tr(sp) }),
+        el("button", { type: "button", class: "btn ghost small", onclick: () => { endRegister(); C.selectTree(pub.i); } }, tr("그 나무 보기")))));
     } else if (dup) {
-      body.push(el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, "바로 옆에 이미 시민이 등록한 나무가 있어요. ",
-        el("button", { type: "button", class: "btn ghost small", onclick: () => { endRegister(); openCard(dup.id); } }, "그 나무 보기"))));
+      body.push(el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, tr("바로 옆에 이미 시민이 등록한 나무가 있어요. "),
+        el("button", { type: "button", class: "btn ghost small", onclick: () => { endRegister(); openCard(dup.id); } }, tr("그 나무 보기")))));
     }
   }
   body.push(el("div", { class: "user-nav" },
-    el("button", { type: "button", class: "btn ghost big", disabled: reg.gpsState === "finding", onclick: findGPS }, "다시 찾기"),
-    el("button", { type: "button", class: "btn big", disabled: !ok, onclick: () => go(2) }, "이 위치로 다음")));
-  return { title: "나무 위치를 정해요", body };
+    el("button", { type: "button", class: "btn ghost big", disabled: reg.gpsState === "finding", onclick: findGPS }, tr("다시 찾기")),
+    el("button", { type: "button", class: "btn big", disabled: !ok, onclick: () => go(2) }, tr("이 위치로 다음"))));
+  return { title: tr("나무 위치를 정해요"), body };
 }
 
 // 2. 사진
@@ -297,7 +299,7 @@ function photoPicker(label, { capture = false, onPick }) {
   return el("label", { class: `btn ${capture ? "" : "ghost"} big user-file` }, label, input);
 }
 // 앱 안 카메라로 바로 찍기(못 열면 기기 카메라·앨범으로 넘어간다)
-function cameraButton(label, { onPick, title = "사진 찍기", hint = "", cls = "btn big" }) {
+function cameraButton(label, { onPick, title = tr("사진 찍기"), hint = "", cls = "btn big" }) {
   return el("button", { type: "button", class: cls, onclick: async () => {
     const f = await takePhoto({ title, hint });
     if (!f) return;
@@ -307,13 +309,13 @@ function cameraButton(label, { onPick, title = "사진 찍기", hint = "", cls =
 function stepPhoto() {
   const body = [
     el("div", { class: "user-photo-row" },
-      cameraButton("📷 바로 찍기", { title: "나무 사진 찍기", hint: "줄기와 잎이 함께 보이게 맞추고 가운데 버튼을 눌러요.", onPick: b => { reg.photo = b; renderStep(); } }),
-      photoPicker("🖼️ 앨범에서", { onPick: b => { reg.photo = b; renderStep(); } })),
-    reg.photo ? el("img", { class: "user-photo", src: URL.createObjectURL(reg.photo), alt: "등록할 나무 사진" }) : el("div", { class: "user-photo empty" }, "아직 사진이 없어요"),
-    el("p", { class: "caption left" }, "줄기와 잎이 함께 보이게 찍어요. 사진은 이 기기에만 저장되고 서버에는 올라가지 않아요."),
-    navRow(() => go(3), { nextLabel: reg.photo ? "다음" : "사진 없이 다음" }),
+      cameraButton(tr("📷 바로 찍기"), { title: tr("나무 사진 찍기"), hint: tr("줄기와 잎이 함께 보이게 맞추고 가운데 버튼을 눌러요."), onPick: b => { reg.photo = b; renderStep(); } }),
+      photoPicker(tr("🖼️ 앨범에서"), { onPick: b => { reg.photo = b; renderStep(); } })),
+    reg.photo ? el("img", { class: "user-photo", src: URL.createObjectURL(reg.photo), alt: tr("등록할 나무 사진") }) : el("div", { class: "user-photo empty" }, tr("아직 사진이 없어요")),
+    el("p", { class: "caption left" }, tr("줄기와 잎이 함께 보이게 찍어요. 사진은 이 기기에만 저장되고 서버에는 올라가지 않아요.")),
+    navRow(() => go(3), { nextLabel: reg.photo ? tr("다음") : tr("사진 없이 다음") }),
   ];
-  return { title: "나무 사진을 찍어요", body };
+  return { title: tr("나무 사진을 찍어요"), body };
 }
 
 // 3. 수종
@@ -330,24 +332,24 @@ function stepSpecies() {
   const ai = aiBox(list, choose);
   const body = [
     ai,
-    el("div", { class: "user-sp-grid", role: "group", "aria-label": "수종 고르기" },
-      chip(null, "모르겠어요", "unknown", el("span", { class: "sub" }, "나중에 바꿔도 돼요")),
+    el("div", { class: "user-sp-grid", role: "group", "aria-label": tr("수종 고르기") },
+      chip(null, tr("모르겠어요"), "unknown", el("span", { class: "sub" }, tr("나중에 바꿔도 돼요"))),
       ...list.map(sp => chip(sp, sp, reg.ai?.top.some(t => t.species === sp) && reg.source === "ai" && reg.species === sp ? "ai" : "user"))),
-    el("p", { class: "caption left" }, `지금 고른 것: ${reg.species ? `${reg.species}${reg.source === "ai" ? " (AI 추정)" : ""}` : "모르겠어요"}`),
+    el("p", { class: "caption left" }, tr("지금 고른 것: {AI}", { AI: reg.species ? `${tr(reg.species)}${reg.source === "ai" ? tr(" (AI 추정)") : ""}` : tr("모르겠어요") })),
     navRow(() => go(4)),
   ];
-  return { title: "어떤 나무인가요?", body };
+  return { title: tr("어떤 나무인가요?"), body };
 }
 function aiBox(list, choose) {
   const box = el("section", { class: "user-ai" });
   const run = async blob => {
-    reg.aiState = { busy: true, text: "AI를 준비하는 중…", pct: 0 };
+    reg.aiState = { busy: true, text: tr("AI를 준비하는 중…"), pct: 0 };
     renderStep();
     try {
       const { identifyLeaf, identifyPlantNet, MODEL_MB } = await import("./leafid.js");
       let res;
       const key = plantnetKey;
-      if (key) { try { res = await identifyPlantNet(blob, { key, S: C.S }); } catch (e) { console.warn("Pl@ntNet 실패, 기기 AI로", e); } }
+      if (key) { try { res = await identifyPlantNet(blob, { key, S: C.S }); } catch (e) { console.warn(tr("Pl@ntNet 실패, 기기 AI로"), e); } }
       if (!res?.top?.length) {
         res = await identifyLeaf(blob, { candidates: list, onProgress: p => {
           if (!reg?.aiState) return;
@@ -362,70 +364,70 @@ function aiBox(list, choose) {
       window.__wgLeafTiming = { loadMs: res.loadMs, inferMs: res.ms, model: res.model, MB: MODEL_MB[res.model] };
     } catch (err) {
       console.error(err);
-      if (reg) reg.aiState = { error: `AI를 쓰지 못했어요 (${err.message}). 목록에서 고르거나 '모르겠어요'로 등록해 주세요.` };
+      if (reg) reg.aiState = { error: tr("AI를 쓰지 못했어요 ({message}). 목록에서 고르거나 '모르겠어요'로 등록해 주세요.", { message: err.message }) };
     }
     renderStep();
   };
-  const leafPick = photoPicker(reg.aiPhoto ? "🖼️ 잎 사진 다시 고르기" : "🖼️ 잎 사진 앨범에서", { onPick: b => { reg.aiPhoto = b; run(b); } });
+  const leafPick = photoPicker(reg.aiPhoto ? tr("🖼️ 잎 사진 다시 고르기") : tr("🖼️ 잎 사진 앨범에서"), { onPick: b => { reg.aiPhoto = b; run(b); } });
   leafPick.classList.remove("big"); leafPick.classList.add("small");
   const st = reg.aiState;
   if (st?.busy) {
-    box.append(el("div", { class: "k" }, "AI로 알아보는 중"), el("progress", { max: "100", value: String(st.pct || 0) }), el("p", { class: "ai-text small" }, st.text));
+    box.append(el("div", { class: "k" }, tr("AI로 알아보는 중")), el("progress", { max: "100", value: String(st.pct || 0) }), el("p", { class: "ai-text small" }, st.text));
     return box;
   }
-  box.append(el("div", { class: "row between" }, el("div", { class: "k" }, "잎 사진으로 AI에게 물어보기"),
-    el("button", { type: "button", class: "btn small", onclick: () => { const b = reg.aiPhoto || reg.photo; if (b) run(b); else leafPick.querySelector("input").click(); } }, "🔍 AI로 알아보기")));
+  box.append(el("div", { class: "row between" }, el("div", { class: "k" }, tr("잎 사진으로 AI에게 물어보기")),
+    el("button", { type: "button", class: "btn small", onclick: () => { const b = reg.aiPhoto || reg.photo; if (b) run(b); else leafPick.querySelector("input").click(); } }, tr("🔍 AI로 알아보기"))));
   if (st?.error) box.append(el("p", { class: "small warn" }, st.error));
   if (reg.ai) {
-    const label = p => (p >= 0.6 ? "가능성 높음" : p >= 0.3 ? "가능성 있음" : "가능성 낮음");
+    const label = p => (p >= 0.6 ? tr("가능성 높음") : p >= 0.3 ? tr("가능성 있음") : tr("가능성 낮음"));
     box.append(...[
-      reg.ai.notTree ? el("p", { class: "small warn" }, "나무나 잎이 잘 안 보여요. 잎 한두 장을 가까이 찍어 다시 해 보세요.") : null,
+      reg.ai.notTree ? el("p", { class: "small warn" }, tr("나무나 잎이 잘 안 보여요. 잎 한두 장을 가까이 찍어 다시 해 보세요.")) : null,
       el("div", { class: "user-ai-top" }, ...reg.ai.top.map((t, k) => el("button", { type: "button", class: "user-ai-pick", "aria-pressed": String(reg.species === t.species && reg.source === "ai"), onclick: () => choose(t.species, "ai") },
-        el("span", { class: "rank" }, `${k + 1}`), el("b", {}, t.species), el("span", { class: "pct" }, `${Math.round(t.p * 100)}%`), el("span", { class: "sub" }, label(t.p))))),
-      el("p", { class: "small" }, "AI 추정이라 자주 틀려요. 시험 사진에서 1순위가 맞은 건 절반쯤, 3개 안에 든 건 4번 중 3번쯤이에요. 맞다고 생각하는 것을 눌러야 정해지고, 모르면 '모르겠어요'로 두세요.")].filter(Boolean));
+        el("span", { class: "rank" }, `${k + 1}`), el("b", {}, tr(t.species)), el("span", { class: "pct" }, `${Math.round(t.p * 100)}%`), el("span", { class: "sub" }, label(t.p))))),
+      el("p", { class: "small" }, tr("AI 추정이라 자주 틀려요. 시험 사진에서 1순위가 맞은 건 절반쯤, 3개 안에 든 건 4번 중 3번쯤이에요. 맞다고 생각하는 것을 눌러야 정해지고, 모르면 '모르겠어요'로 두세요."))].filter(Boolean));
   } else {
-    box.append(el("p", { class: "small" }, `${reg.photo ? "찍은 사진" : "잎 사진"}으로 전주 가로수 ${list.length}종 중 비슷한 3종을 골라 줘요. 처음 한 번 AI 모델(약 90MB, 와이파이 권장)을 받아요. 사진은 기기 밖으로 나가지 않아요.`));
+    box.append(el("p", { class: "small" }, tr("{photo}으로 {city} 가로수 {list}종 중 비슷한 3종을 골라 줘요. 처음 한 번 AI 모델(약 90MB, 와이파이 권장)을 받아요. 사진은 기기 밖으로 나가지 않아요.", { photo: reg.photo ? tr("찍은 사진") : tr("잎 사진"), list: list.length })));
   }
-  box.append(el("div", { class: "row" }, cameraButton("📷 잎 바로 찍기", { cls: "btn small", title: "잎 사진 찍기", hint: "잎 한두 장이 화면을 채우게 가까이 찍어요.", onPick: b => { reg.aiPhoto = b; run(b); } }), leafPick));
+  box.append(el("div", { class: "row" }, cameraButton(tr("📷 잎 바로 찍기"), { cls: "btn small", title: tr("잎 사진 찍기"), hint: tr("잎 한두 장이 화면을 채우게 가까이 찍어요."), onPick: b => { reg.aiPhoto = b; run(b); } }), leafPick));
   return box;
 }
 
 // 4. 둘레와 저장
 function stepSize() {
-  const input = el("input", { type: "number", name: "circ", min: "5", max: "700", step: "0.5", inputmode: "decimal", placeholder: "둘레 cm", "aria-label": "줄기 둘레(cm)", value: reg.circ ?? "" });
+  const input = el("input", { type: "number", name: "circ", min: "5", max: "700", step: "0.5", inputmode: "decimal", placeholder: tr("둘레 cm"), "aria-label": tr("줄기 둘레(cm)"), value: reg.circ ?? "" });
   const out = el("p", { class: "user-dbh" });
   const show = () => {
     const c = Number(input.value);
     reg.circ = c >= 5 && c <= 700 ? c : null;
-    if (!reg.circ) { out.textContent = "둘레를 넣으면 흉고 지름과 한 해 CO₂ 흡수(추정)를 보여 줘요."; return; }
+    if (!reg.circ) { out.textContent = tr("둘레를 넣으면 흉고 지름과 한 해 CO₂ 흡수(추정)를 보여 줘요."); return; }
     const r = userRecord({ id: "preview", lon: reg.pos.lon, lat: reg.pos.lat, species: reg.species, circ: reg.circ }, C);
-    out.replaceChildren(el("b", {}, `흉고 지름 약 ${C.nf(circumferenceToDbh(reg.circ), 1)}cm`),
-      r.seq[1] !== null ? ` · 한 해 CO₂ 약 ${C.kg(r.seq[0])}~${C.kg(r.seq[2])}kg (추정${reg.species ? "" : ", 수종 모름이라 더 불확실"})` : "");
+    out.replaceChildren(el("b", {}, tr("흉고 지름 약 {circ}cm", { circ: C.nf(circumferenceToDbh(reg.circ), 1) })),
+      r.seq[1] !== null ? tr(" · 한 해 CO₂ 약 {seq}~{seq2}kg (추정{species})", { seq: C.kg(r.seq[0]), seq2: C.kg(r.seq[2]), species: reg.species ? "" : tr(", 수종 모름이라 더 불확실") }) : "");
   };
   input.addEventListener("input", show);
   show();
   const share = el("div", { class: "user-share", id: "userShare" });
   cloudAvailable().then(okServer => {
     if (!okServer) return;
-    if (!C.cloudOn()) { share.append(el("p", { class: "small" }, "온라인에 참여하면 이 나무를 다른 사람 지도에도 공유할 수 있어요.")); return; }
+    if (!C.cloudOn()) { share.append(el("p", { class: "small" }, tr("온라인에 참여하면 이 나무를 다른 사람 지도에도 공유할 수 있어요."))); return; }
     const box = el("input", { type: "checkbox", checked: reg.share || false });
     box.addEventListener("change", () => { reg.share = box.checked; });
-    share.append(el("label", { class: "user-check" }, box, el("span", {}, el("b", {}, "온라인 지도에 공유하기 (선택)"),
-      el("span", { class: "sub" }, "공유하면 나무 위치(약 1m 단위)·수종·지름·등록 날짜가 누구나 보는 지도에 올라가요. 사진·닉네임·등록 시각은 올라가지 않아요. 집 마당 같은 사유지 나무는 공유하지 마세요."))));
+    share.append(el("label", { class: "user-check" }, box, el("span", {}, el("b", {}, tr("온라인 지도에 공유하기 (선택)")),
+      el("span", { class: "sub" }, tr("공유하면 나무 위치(약 1m 단위)·수종·지름·등록 날짜가 누구나 보는 지도에 올라가요. 사진·닉네임·등록 시각은 올라가지 않아요. 집 마당 같은 사유지 나무는 공유하지 마세요.")))));
   });
   const body = [
     el("div", { class: "row" }, input, el("span", {}, "cm")),
     out,
-    el("p", { class: "caption left" }, "땅에서 1.2m(가슴 높이)에서 줄기를 줄자로 한 바퀴 재요. 몰라도 등록할 수 있어요."),
+    el("p", { class: "caption left" }, tr("땅에서 1.2m(가슴 높이)에서 줄기를 줄자로 한 바퀴 재요. 몰라도 등록할 수 있어요.")),
     share,
-    el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, "등록한 나무는 '시민 등록 · 미검증'으로 보여요. 수치는 모두 추정값이에요.")),
-    navRow(save, { nextLabel: "등록하기" }),
+    el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, tr("등록한 나무는 '시민 등록 · 미검증'으로 보여요. 수치는 모두 추정값이에요."))),
+    navRow(save, { nextLabel: tr("등록하기") }),
   ];
-  return { title: "줄기 둘레를 재요 (선택)", body };
+  return { title: tr("줄기 둘레를 재요 (선택)"), body };
 }
 
 async function save() {
-  if (!reg?.pos || !inside(reg.pos.lon, reg.pos.lat)) { C.toast("전주 안에서만 등록할 수 있어요.", true); go(1); return; }
+  if (!reg?.pos || !inside(reg.pos.lon, reg.pos.lat)) { C.toast(tr("{city} 안에서만 등록할 수 있어요."), true); go(1); return; }
   const r6 = v => Math.round(v * 1e6) / 1e6;
   const { pos } = reg;
   const u = {
@@ -447,7 +449,7 @@ async function save() {
     await userTrees.put(u);
   }).catch(() => {});
   openCard(u.id);
-  C.toast("등록했어요. 이름을 지어 친구가 되어 볼까요?");
+  C.toast(tr("등록했어요. 이름을 지어 친구가 되어 볼까요?"));
   setTimeout(() => { if (!C.myTree(u.id)) C.befriend(record(u.id)); }, 400);
 }
 async function shareTree(u) {
@@ -455,8 +457,8 @@ async function shareTree(u) {
     await cloud.userTreesApi.share({ id: u.id, species: u.speciesSource === "unknown" ? null : u.species, species_source: u.speciesSource, dbh: u.dbh, lon: u.lon, lat: u.lat, dong: u.dong });
     u.shared = true;
     await userTrees.put(u);
-    C.toast("온라인 지도에 공유했어요");
-  } catch (err) { console.warn("공유 실패", err); C.toast(`공유하지 못했어요 (${err.message}). 기기에는 저장됐어요.`, true); }
+    C.toast(tr("온라인 지도에 공유했어요"));
+  } catch (err) { console.warn(tr("공유 실패"), err); C.toast(tr("공유하지 못했어요 ({message}). 기기에는 저장됐어요.", { message: err.message }), true); }
 }
 
 // ---------- 카드 ----------
@@ -467,14 +469,14 @@ export function openCard(id) {
   const near = C.state.near;
   near.picked = null;
   const d = near.center ? distanceM(near.center.lon, near.center.lat, r.lon, r.lat) : null;
-  near.map?.setSelected({ lon: r.lon, lat: r.lat, label: d !== null ? `여기서 ${Math.round(d)}m` : (mine?.name || speciesLabel(r)), color: colorOf(r) }, "sheet");
-  $("#mapSearch")?.replaceChildren(el("button", { type: "button", class: "sq-btn ink", "aria-label": "목록으로", onclick: () => C.backToList() }, C.svg(ICON.back)),
-    el("span", { class: "map-pill" }, "시민 등록 나무"));
+  near.map?.setSelected({ lon: r.lon, lat: r.lat, label: d !== null ? tr("여기서 {d}m", { d: Math.round(d) }) : (mine?.name || speciesLabel(r)), color: colorOf(r) }, "sheet");
+  $("#mapSearch")?.replaceChildren(el("button", { type: "button", class: "sq-btn ink", "aria-label": tr("목록으로"), onclick: () => C.backToList() }, C.svg(ICON.back)),
+    el("span", { class: "map-pill" }, tr("시민 등록 나무")));
   for (const b of document.querySelectorAll(".row-tree")) b.setAttribute("aria-pressed", String(b.dataset.user === id));
   const sheet = $("#mapSheet");
   sheet.classList.remove("empty");
   const seq = r.seq[1] !== null ? `${C.kg(r.seq[0])}~${C.kg(r.seq[2])}` : "-";
-  const label = encodeURIComponent(`${mine?.name || speciesLabel(r)} (시민 등록 나무)`);
+  const label = encodeURIComponent(tr("{r} (시민 등록 나무)", { r: mine?.name || speciesLabel(r) }));
   const where = [...new Set([r.place.text || r.road, r.dong].filter(Boolean))].join(" · ");
   sheet.replaceChildren(...[el("span", { class: "handle" }),
     el("div", { class: "detail-head" },
@@ -482,42 +484,42 @@ export function openCard(id) {
       el("div", { style: "flex:1 1 auto;min-width:0" }, el("div", { class: "name" }, mine ? mine.name : speciesLabel(r)),
         el("div", { class: "meta2" }, `${mine ? speciesLabel(r) + " · " : ""}${where}`)),
       d !== null ? el("span", { class: "dist" }, `${Math.round(d)}m`) : null),
-    el("div", { class: "badges" }, el("span", { class: "badge user" }, r.origin === "shared" ? "시민 공유 · 미검증" : "시민 등록 · 미검증"),
-      r.speciesSource === "ai" ? el("span", { class: "badge soft" }, "수종 AI 추정") : null, r.shared && r.origin === "mine" ? el("span", { class: "badge soft" }, "온라인 공유 중") : null),
-    r.photo ? el("img", { class: "user-photo card", src: URL.createObjectURL(r.photo), alt: `${speciesLabel(r)} 사진` }) : null,
-    el("div", { class: "tiles" }, C.tile("줄기 지름", r.dbh ? C.nf(r.dbh) : "-", "cm"), C.tile("높이(추정)", r.heightM ? `약 ${C.nf(r.heightM)}` : "-", "m"), C.tile("한 해 CO₂(추정)", seq, "kg")),
-    el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, `시민이 직접 등록한 나무예요. 산림청 대장에 없고 아직 검증되지 않았어요. 수종: ${SOURCE_KO[r.speciesSource]}.${r.dbh ? "" : " 둘레를 재면 탄소 흡수(추정)를 계산해요."}`)),
+    el("div", { class: "badges" }, el("span", { class: "badge user" }, r.origin === "shared" ? tr("시민 공유 · 미검증") : tr("시민 등록 · 미검증")),
+      r.speciesSource === "ai" ? el("span", { class: "badge soft" }, tr("수종 AI 추정")) : null, r.shared && r.origin === "mine" ? el("span", { class: "badge soft" }, tr("온라인 공유 중")) : null),
+    r.photo ? el("img", { class: "user-photo card", src: URL.createObjectURL(r.photo), alt: tr("{r} 사진", { r: speciesLabel(r) }) }) : null,
+    el("div", { class: "tiles" }, C.tile(tr("줄기 지름"), r.dbh ? C.nf(r.dbh) : "-", "cm"), C.tile(tr("높이(추정)"), r.heightM ? tr("약 {heightM}", { heightM: C.nf(r.heightM) }) : "-", "m"), C.tile(tr("한 해 CO₂(추정)"), seq, "kg")),
+    el("div", { class: "note-box" }, C.svg(ICON.info), el("span", {}, tr("시민이 직접 등록한 나무예요. {agency} 대장에 없고 아직 검증되지 않았어요. 수종: {speciesSource}.{dbh}", { speciesSource: SOURCE_KO[r.speciesSource], dbh: r.dbh ? "" : tr(" 둘레를 재면 탄소 흡수(추정)를 계산해요.") }))),
     el("div", { class: "action-row" },
-      mine ? el("a", { class: "btn big", href: `#tree/${encodeURIComponent(id)}` }, "내 나무 보기") : el("button", { type: "button", class: "btn big", onclick: () => C.befriend(r) }, "친구 맺기 · 보호자 되기"),
-      el("a", { class: "sq-btn", "aria-label": "카카오맵 길찾기", href: `https://map.kakao.com/link/to/${label},${r.lat},${r.lon}`, target: "_blank", rel: "noopener" }, C.svg(ICON.nav))),
-    el("details", {}, el("summary", {}, "등록 정보"), identRows(r),
-      r.origin === "mine" ? el("div", { class: "row" }, el("button", { type: "button", class: "btn ghost small danger", onclick: () => removeTree(r) }, "등록 지우기")) : null)].filter(Boolean));
+      mine ? el("a", { class: "btn big", href: `#tree/${encodeURIComponent(id)}` }, tr("내 나무 보기")) : el("button", { type: "button", class: "btn big", onclick: () => C.befriend(r) }, tr("친구 맺기 · 보호자 되기")),
+      el("a", { class: "sq-btn", "aria-label": tr(REGION.directions({ lat: r.lat, lon: r.lon, label }).text), href: REGION.directions({ lat: r.lat, lon: r.lon, label }).href, target: "_blank", rel: "noopener" }, C.svg(ICON.nav))),
+    el("details", {}, el("summary", {}, tr("등록 정보")), identRows(r),
+      r.origin === "mine" ? el("div", { class: "row" }, el("button", { type: "button", class: "btn ghost small danger", onclick: () => removeTree(r) }, tr("등록 지우기"))) : null)].filter(Boolean));
   sheet.scrollTop = 0;
 }
 // 나무 프로필·카드의 식별 정보(원본 나무의 관리번호 자리)
 export function identRows(r, extra = []) {
-  const when = r.created ? new Date(r.created).toLocaleDateString("ko-KR") : "-";
+  const when = r.created ? new Date(r.created).toLocaleDateString(locale()) : "-";
   return el("dl", { class: "meta ident" },
-    el("dt", {}, "등록 번호"), el("dd", { class: "num" }, `${r.id} (시민 등록, 미검증)`),
-    el("dt", {}, "지도 주소"), el("dd", {}, r.place?.text || "주소 정보 없음", el("small", { class: "sub" }, r.place?.text ? " · OpenStreetMap 기준" : "")),
-    r.dong ? el("dt", {}, "행정동") : null, r.dong ? el("dd", {}, `${r.dong} (가까운 가로수 기준 어림)`) : null,
-    el("dt", {}, "좌표"), el("dd", { class: "num" }, `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}${r.acc ? ` (GPS ±${r.acc}m)` : ""}`),
-    el("dt", {}, "수종"), el("dd", {}, `${speciesLabel(r)} · ${SOURCE_KO[r.speciesSource]}`,
-      r.ai?.top?.length ? el("div", { class: "sub" }, `AI 후보: ${r.ai.top.map(t => `${t.species} ${Math.round(t.p * 100)}%`).join(", ")}`) : null),
-    el("dt", {}, "흉고직경"), el("dd", {}, r.dbh ? `${C.nf(r.dbh, 1)}cm${r.circ ? ` (둘레 ${C.nf(r.circ)}cm로 환산)` : ""}` : "재지 않음"),
-    el("dt", {}, "등록"), el("dd", {}, `${when}${r.origin === "shared" ? " · 다른 시민이 공유" : " · 이 기기"}`),
+    el("dt", {}, tr("등록 번호")), el("dd", { class: "num" }, tr("{id} (시민 등록, 미검증)", { id: r.id })),
+    el("dt", {}, tr("지도 주소")), el("dd", {}, r.place?.text || tr("주소 정보 없음"), el("small", { class: "sub" }, r.place?.text ? tr(" · OpenStreetMap 기준") : "")),
+    r.dong ? el("dt", {}, tr("행정동")) : null, r.dong ? el("dd", {}, tr("{dong} (가까운 가로수 기준 어림)", { dong: r.dong })) : null,
+    el("dt", {}, tr("좌표")), el("dd", { class: "num" }, `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}${r.acc ? ` (GPS ±${r.acc}m)` : ""}`),
+    el("dt", {}, tr("수종")), el("dd", {}, `${speciesLabel(r)} · ${SOURCE_KO[r.speciesSource]}`,
+      r.ai?.top?.length ? el("div", { class: "sub" }, tr("AI 후보: {p}", { p: r.ai.top.map(t => `${tr(t.species)} ${Math.round(t.p * 100)}%`).join(", ") })) : null),
+    el("dt", {}, tr("흉고직경")), el("dd", {}, r.dbh ? `${C.nf(r.dbh, 1)}cm${r.circ ? tr(" (둘레 {circ}cm로 환산)", { circ: C.nf(r.circ) }) : ""}` : tr("재지 않음")),
+    el("dt", {}, tr("등록")), el("dd", {}, `${when}${r.origin === "shared" ? tr(" · 다른 시민이 공유") : tr(" · 이 기기")}`),
     ...extra);
 }
 function removeTree(r) {
-  C.dialog("등록을 지울까요?", el("p", { class: "dialog-body" }, `이 기기에서 등록 기록${C.myTree(r.id) ? "과 친구 기록(사진·대화)" : ""}이 지워져요.${r.shared ? " 온라인 공유도 내려요." : ""}`), { confirm: "지우기", onConfirm: async () => {
+  C.dialog(tr("등록을 지울까요?"), el("p", { class: "dialog-body" }, tr("이 기기에서 등록 기록{id}이 지워져요.{shared}", { id: C.myTree(r.id) ? tr("과 친구 기록(사진·대화)") : "", shared: r.shared ? tr(" 온라인 공유도 내려요.") : "" })), { confirm: tr("지우기"), onConfirm: async () => {
     await userTrees.remove(r.id);
     local.delete(r.id);
     if (C.myTree(r.id)) { await db.deleteTree(r.id); if (C.cloudOn()) cloud.api.unfollow(r.id).catch(() => {}); }
-    if (r.shared && C.cloudOn()) cloud.userTreesApi.unshare(r.id).catch(err => console.warn("공유 내리기 실패", err));
+    if (r.shared && C.cloudOn()) cloud.userTreesApi.unshare(r.id).catch(err => console.warn(tr("공유 내리기 실패"), err));
     await C.refreshMine();
     paint();
     C.backToList();
-    C.toast("등록을 지웠어요");
+    C.toast(tr("등록을 지웠어요"));
   } });
 }
 // 다른 사람이 공유한 나무와 친구를 맺으면 기기에도 사본을 둔다(새로고침 뒤에도 내 나무로 보이게)

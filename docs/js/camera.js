@@ -2,6 +2,7 @@
 // 카메라를 못 쓰면(권한 거부·지원 안 함·http) 기기 카메라 앱(capture)이나 앨범으로 넘어간다.
 // 활동 기록 대화상자(<dialog> 모달) 위에서도 보이도록 카메라 화면도 <dialog>의 showModal로 띄운다.
 
+import { tr } from "./i18n.js";
 let stream = null;
 
 export function cameraSupported() {
@@ -37,26 +38,26 @@ export function pickFile({ capture = false } = {}) {
 }
 
 /** 앱 안 카메라로 한 장 찍는다. 찍어서 '이 사진 쓰기'를 누르면 Blob(JPEG), 그만두면 null. */
-export function takePhoto({ title = "사진 찍기", hint = "" } = {}) {
+export function takePhoto({ title = tr("사진 찍기"), hint = "" } = {}) {
   if (!cameraSupported()) return pickFile({ capture: true });
   return new Promise(resolve => {
     let result = null, facing = "environment", shot = null;
     const video = h("video", { class: "cam-video", playsinline: true, muted: true, autoplay: true });
     video.muted = true;
-    const still = h("img", { class: "cam-still", alt: "찍은 사진 미리 보기", hidden: true });
-    const status = h("p", { class: "cam-status" }, "카메라를 여는 중…");
-    const shutter = h("button", { type: "button", class: "cam-shutter", "aria-label": "찍기", disabled: true, onclick: snap });
-    const flip = h("button", { type: "button", class: "cam-side", "aria-label": "앞뒤 카메라 바꾸기", hidden: true, onclick: () => { facing = facing === "environment" ? "user" : "environment"; start(); } }, "🔄");
-    const album = h("button", { type: "button", class: "cam-side", "aria-label": "앨범에서 고르기", onclick: fromFile(false) }, "🖼️");
+    const still = h("img", { class: "cam-still", alt: tr("찍은 사진 미리 보기"), hidden: true });
+    const status = h("p", { class: "cam-status" }, tr("카메라를 여는 중…"));
+    const shutter = h("button", { type: "button", class: "cam-shutter", "aria-label": tr("찍기"), disabled: true, onclick: snap });
+    const flip = h("button", { type: "button", class: "cam-side", "aria-label": tr("앞뒤 카메라 바꾸기"), hidden: true, onclick: () => { facing = facing === "environment" ? "user" : "environment"; start(); } }, "🔄");
+    const album = h("button", { type: "button", class: "cam-side", "aria-label": tr("앨범에서 고르기"), onclick: fromFile(false) }, "🖼️");
     const shootRow = h("div", { class: "cam-row" }, album, shutter, flip);
-    const retake = h("button", { type: "button", class: "btn ghost big", onclick: () => { shot = null; still.hidden = true; video.hidden = false; reviewRow.hidden = true; shootRow.hidden = false; status.textContent = hint || "나무에 맞추고 가운데 버튼을 눌러요."; } }, "다시 찍기");
-    const use = h("button", { type: "button", class: "btn big", onclick: () => { result = shot; d.close(); } }, "이 사진 쓰기");
+    const retake = h("button", { type: "button", class: "btn ghost big", onclick: () => { shot = null; still.hidden = true; video.hidden = false; reviewRow.hidden = true; shootRow.hidden = false; status.textContent = hint || tr("나무에 맞추고 가운데 버튼을 눌러요."); } }, tr("다시 찍기"));
+    const use = h("button", { type: "button", class: "btn big", onclick: () => { result = shot; d.close(); } }, tr("이 사진 쓰기"));
     const reviewRow = h("div", { class: "cam-row review", hidden: true }, retake, use);
     const fallback = h("div", { class: "cam-row fallback", hidden: true },
-      h("button", { type: "button", class: "btn big", onclick: fromFile(true) }, "📷 기기 카메라로 찍기"),
-      h("button", { type: "button", class: "btn ghost big", onclick: fromFile(false) }, "🖼️ 앨범에서 고르기"));
+      h("button", { type: "button", class: "btn big", onclick: fromFile(true) }, tr("📷 기기 카메라로 찍기")),
+      h("button", { type: "button", class: "btn ghost big", onclick: fromFile(false) }, tr("🖼️ 앨범에서 고르기")));
     const d = h("dialog", { class: "cam-dialog", "aria-label": title },
-      h("div", { class: "cam-top" }, h("button", { type: "button", class: "cam-close", "aria-label": "닫기", onclick: () => d.close() }, "✕"), h("b", {}, title)),
+      h("div", { class: "cam-top" }, h("button", { type: "button", class: "cam-close", "aria-label": tr("닫기"), onclick: () => d.close() }, "✕"), h("b", {}, title)),
       h("div", { class: "cam-stage" }, video, still),
       h("div", { class: "cam-bottom" }, status, shootRow, reviewRow, fallback));
     d.addEventListener("close", () => { stopStream(); d.remove(); resolve(result); });
@@ -73,30 +74,30 @@ export function takePhoto({ title = "사진 찍기", hint = "" } = {}) {
         video.srcObject = stream;
         await video.play().catch(() => {});
         shutter.disabled = false;
-        status.textContent = hint || "나무에 맞추고 가운데 버튼을 눌러요.";
+        status.textContent = hint || tr("나무에 맞추고 가운데 버튼을 눌러요.");
         const cams = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(x => x.kind === "videoinput");
         flip.hidden = cams.length < 2;
       } catch (err) {
         video.hidden = true; shootRow.hidden = true; fallback.hidden = false;
         status.textContent = err?.name === "NotAllowedError"
-          ? "카메라 권한이 꺼져 있어요. 기기 카메라로 찍거나 앨범에서 골라 주세요."
-          : "이 기기에서는 앱 안 카메라를 열 수 없어요. 기기 카메라로 찍거나 앨범에서 골라 주세요.";
+          ? tr("카메라 권한이 꺼져 있어요. 기기 카메라로 찍거나 앨범에서 골라 주세요.")
+          : tr("이 기기에서는 앱 안 카메라를 열 수 없어요. 기기 카메라로 찍거나 앨범에서 골라 주세요.");
       }
     }
     function snap() {
       const w = video.videoWidth, hgt = video.videoHeight;
-      if (!w || !hgt) { status.textContent = "아직 화면이 준비되지 않았어요. 잠시 뒤 다시 눌러요."; return; }
+      if (!w || !hgt) { status.textContent = tr("아직 화면이 준비되지 않았어요. 잠시 뒤 다시 눌러요."); return; }
       const c = document.createElement("canvas");
       const k = Math.min(1, 2048 / Math.max(w, hgt));
       c.width = Math.round(w * k); c.height = Math.round(hgt * k);
       c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
       c.toBlob(b => {
-        if (!b) { status.textContent = "사진을 만들지 못했어요. 다시 눌러 주세요."; return; }
+        if (!b) { status.textContent = tr("사진을 만들지 못했어요. 다시 눌러 주세요."); return; }
         shot = b;
         if (still.src) URL.revokeObjectURL(still.src);
         still.src = URL.createObjectURL(b);
         still.hidden = false; video.hidden = true; shootRow.hidden = true; reviewRow.hidden = false;
-        status.textContent = "이 사진으로 올릴까요?";
+        status.textContent = tr("이 사진으로 올릴까요?");
       }, "image/jpeg", 0.9);
     }
     function fromFile(capture) {
@@ -113,14 +114,14 @@ export function takePhoto({ title = "사진 찍기", hint = "" } = {}) {
  * 사진 입력 칸: [📷 바로 찍기] [🖼️ 앨범에서] + 미리 보기·지우기.
  * compress(file) → Blob 으로 줄여 담고, field.blob 으로 꺼낸다. onChange(blob|null)
  */
-export function photoField({ label = "사진", required = false, compress = f => f, onChange = () => {}, toast = () => {}, hint = "" } = {}) {
+export function photoField({ label = tr("사진"), required = false, compress = f => f, onChange = () => {}, toast = () => {}, hint = "" } = {}) {
   const field = { blob: null };
   const preview = h("div", { class: "photo-preview", hidden: true });
   const set = blob => {
     field.blob = blob;
     if (blob) {
-      const img = h("img", { src: URL.createObjectURL(blob), alt: "올릴 사진" });
-      preview.replaceChildren(img, h("button", { type: "button", class: "photo-clear", "aria-label": "사진 빼기", onclick: () => set(null) }, "✕"));
+      const img = h("img", { src: URL.createObjectURL(blob), alt: tr("올릴 사진") });
+      preview.replaceChildren(img, h("button", { type: "button", class: "photo-clear", "aria-label": tr("사진 빼기"), onclick: () => set(null) }, "✕"));
       preview.hidden = false;
     } else { preview.replaceChildren(); preview.hidden = true; }
     onChange(blob);
@@ -130,10 +131,10 @@ export function photoField({ label = "사진", required = false, compress = f =>
     try { set(await compress(file)); } catch (e) { toast(e.message, true); }
   };
   field.node = h("div", { class: "photo-field" },
-    h("span", { class: "photo-label" }, `${label} ${required ? "(필수)" : "(선택)"}`),
+    h("span", { class: "photo-label" }, `${label} ${required ? tr("(필수)") : tr("(선택)")}`),
     h("div", { class: "photo-buttons" },
-      h("button", { type: "button", class: "btn", onclick: async () => take(await takePhoto({ title: label, hint })) }, "📷 바로 찍기"),
-      h("button", { type: "button", class: "btn ghost", onclick: async () => take(await pickFile()) }, "🖼️ 앨범에서")),
+      h("button", { type: "button", class: "btn", onclick: async () => take(await takePhoto({ title: label, hint })) }, tr("📷 바로 찍기")),
+      h("button", { type: "button", class: "btn ghost", onclick: async () => take(await pickFile()) }, tr("🖼️ 앨범에서"))),
     preview);
   field.set = set;
   return field;

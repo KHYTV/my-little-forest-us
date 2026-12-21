@@ -1,6 +1,8 @@
 // Supabase 연결(나무 SNS 온라인 부분): 익명 로그인, 보호자·내 나무·활동·메시지, 동네 순위.
 // 공개 키(anon/publishable)만 쓰고, 쓰기 권한은 서버의 RLS와 트리거가 지킨다(supabase/sns_schema.sql).
 // 사진·메모·위치는 올리지 않는다. 서버가 없으면(설정이 비어 있으면) 모든 함수가 조용히 null을 돌려준다.
+import { tr } from "./i18n.js";
+import { REGION } from "./region.js";
 const SESSION_KEY = "wg-cloud-session";
 let cfg = null, session = null, refreshing = null;
 
@@ -118,8 +120,8 @@ export const userTreesApi = {
   // 전주 한가운데 아주 작은 범위로 한 번 불러 보고 함수가 있는지 본다
   async available() {
     if (!cfg) return false;
-    try { await publicRpc("user_trees_in_bbox", { w: 127.147, s: 35.823, e: 127.148, n: 35.824, max_rows: 1 }); return true; }
-    catch (err) { if (err.status !== 404 && !["PGRST202", "42883", "42P01"].includes(err.code)) console.warn("user_trees 확인 실패", err.message); return false; }
+    try { await publicRpc("user_trees_in_bbox", { w: REGION.center.lon - 0.001, s: REGION.center.lat - 0.001, e: REGION.center.lon, n: REGION.center.lat, max_rows: 1 }); return true; }
+    catch (err) { if (err.status !== 404 && !["PGRST202", "42883", "42P01"].includes(err.code)) console.warn(tr("user_trees 확인 실패"), err.message); return false; }
   },
   inBbox(w, s, e, n, maxRows = 500) { return publicRpc("user_trees_in_bbox", { w, s, e, n, max_rows: maxRows }); },
   // 위치·수종·지름·동만 보낸다(사진·닉네임·시각은 보내지 않음). 같은 id면 고쳐 쓴다

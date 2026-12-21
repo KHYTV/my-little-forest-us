@@ -1,20 +1,23 @@
 import { circumferenceToDbh, simulateTree } from "./carbon.js";
 import { createMap3D, defaultColorMode } from "./map3d.js";
 import { estimateForm } from "./treeform.js";
+import { tr, locale, translateDOM } from "./i18n.js";
+translateDOM();
+import { REGION, data } from "./region.js";
 
 const BASEMAPS = {
   light: "https://tiles.openfreemap.org/styles/positron",
   dark: "https://tiles.openfreemap.org/styles/dark",
 };
-const JEONJU_CENTER = [127.13, 35.83];
-const GRADE_TEXT = { A: "문제 없음", B: "경미", C: "탄소 계산 제외", X: "위치 사용 불가" };
+const CENTER = [REGION.center.lon, REGION.center.lat];
+const GRADE_TEXT = { A: tr("문제 없음"), B: tr("경미"), C: tr("탄소 계산 제외"), X: tr("위치 사용 불가") };
 const GRADE_COLOR = { A: "var(--good)", B: "var(--warning)", C: "var(--serious)", X: "var(--critical)" };
-const SEASONS = ["새잎", "꽃", "무성한 잎", "열매", "단풍", "낙엽", "겨울눈"];
-const CROWN = ["정상", "일부 전정", "강전정 의심", "두절(줄기만 남음)"];
-const SIGNS = ["마른 가지", "병해충", "줄기 상처", "뿌리 들림", "지지대 파손", "쓰레기"];
+const SEASONS = [tr("새잎"), tr("꽃"), tr("무성한 잎"), tr("열매"), tr("단풍"), tr("낙엽"), tr("겨울눈")];
+const CROWN = [tr("정상"), tr("일부 전정"), tr("강전정 의심"), tr("두절(줄기만 남음)")];
+const SIGNS = [tr("마른 가지"), tr("병해충"), tr("줄기 상처"), tr("뿌리 들림"), tr("지지대 파손"), tr("쓰레기")];
 
 const $ = sel => document.querySelector(sel);
-const nf = (v, d = 0) => Number(v).toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf = (v, d = 0) => Number(v).toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
 const kg = v => (Math.abs(v) < 10 ? nf(v, 1) : nf(v, 0));
 const pct = (v, d = 0) => nf(v * 100, d) + "%";
 const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -54,10 +57,10 @@ async function loadJSON(path) {
 async function main() {
   const status = $("#status");
   try {
-    [T, S, P, FORM] = await Promise.all([loadJSON("data/trees.json"), loadJSON("data/summary.json"),
-      loadJSON("data/params.json"), loadJSON("data/tree_form.json")]);
+    [T, S, P, FORM] = await Promise.all([loadJSON(data("trees.json")), loadJSON(data("summary.json")),
+      loadJSON(data("params.json")), loadJSON(data("tree_form.json"))]);
   } catch (e) {
-    status.textContent = "데이터를 불러오지 못했습니다. 새로고침해 주세요.";
+    status.textContent = tr("데이터를 불러오지 못했습니다. 새로고침해 주세요.");
     throw e;
   }
   setupTabs();
@@ -116,7 +119,7 @@ async function setupMap() {
   renderLegend();
 
   const style = await pickStyle();
-  map = new maplibregl.Map({ container: "map", style, center: JEONJU_CENTER, zoom: 11.6, minZoom: 9, maxZoom: 19,
+  map = new maplibregl.Map({ container: "map", style, center: CENTER, zoom: REGION.zoom, minZoom: 9, maxZoom: 19,
     attributionControl: { compact: true } });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");  // 배경지도 타일을 다 받을 때까지('load') 기다리지 않고, 스타일이 준비되면 바로 나무를 올린다
   await new Promise(res => (map.isStyleLoaded() ? res() : map.once("style.load", res)));
@@ -183,7 +186,7 @@ function setup3DControls() {
       if (turnOn) map3d.setColorMode(sel.value);
       renderLegend();
     } catch (e) {
-      $("#status").textContent = "3D를 켜지 못했습니다. 네트워크 연결을 확인해 주세요.";
+      $("#status").textContent = tr("3D를 켜지 못했습니다. 네트워크 연결을 확인해 주세요.");
       console.error(e);
     } finally {
       btn.disabled = false;
@@ -204,14 +207,14 @@ function renderLegend() {
   const on3d = map3d && map3d.isOn();
   const mode = on3d ? map3d.colorMode() : "carbon";
   const parts = [];
-  if (!on3d || mode === "carbon") parts.push(el("div", {}, "나무별 연간 CO₂ 흡수 추정(5분위)"), ramp);
-  else parts.push(el("div", {}, { leaf: "잎 색(상록수는 진한 초록)", autumn: "수종별 단풍 색(상록수는 진한 초록)", winter: "겨울: 낙엽수는 흐리게" }[mode]));
+  if (!on3d || mode === "carbon") parts.push(el("div", {}, tr("나무별 연간 CO₂ 흡수 추정(5분위)")), ramp);
+  else parts.push(el("div", {}, { leaf: tr("잎 색(상록수는 진한 초록)"), autumn: tr("수종별 단풍 색(상록수는 진한 초록)"), winter: tr("겨울: 낙엽수는 흐리게") }[mode]));
   if (on3d) {
     const icon = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 14 14"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.append(p); return s; };
     parts.push(el("div", { class: "shapes" }, ...Object.entries(FORM.shapes).map(([k, v]) => el("span", {}, icon(SHAPE_ICONS[k]), v.label))),
-      el("div", { class: "note" }, "높이·수관폭은 흉고로 추정한 모양입니다(실측 아님)."));
+      el("div", { class: "note" }, tr("높이·수관폭은 흉고로 추정한 모양입니다(실측 아님).")));
   } else {
-    parts.push(el("div", {}, "큰 점일수록 줄기가 굵은 나무 · 묶음 원은 나무 수"));
+    parts.push(el("div", {}, tr("큰 점일수록 줄기가 굵은 나무 · 묶음 원은 나무 수")));
   }
   $("#legend").replaceChildren(...parts);
 }
@@ -231,7 +234,7 @@ function setupControls() {
   search.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
 
   const counts = T.species.map((s, i) => [s, i, T.sp.filter(x => x === i).length]).sort((a, b) => b[2] - a[2]);
-  $("#speciesFilter").append(...counts.map(([s, i, n]) => el("option", { value: i }, `${s} (${nf(n)})`)));
+  $("#speciesFilter").append(...counts.map(([s, i, n]) => el("option", { value: i }, `${tr(s)} (${nf(n)})`)));
   $("#speciesFilter").addEventListener("change", e => {
     if (!map) return;
     map.getSource("trees").setData(treeFeatures(e.target.value === "" ? null : Number(e.target.value)));
@@ -239,11 +242,11 @@ function setupControls() {
 
   $("#locate").addEventListener("click", () => {
     const status = $("#status");
-    if (!navigator.geolocation) { status.textContent = "이 브라우저는 위치 기능을 지원하지 않습니다."; return; }
-    status.textContent = "현재 위치를 찾는 중입니다.";
+    if (!navigator.geolocation) { status.textContent = tr("이 브라우저는 위치 기능을 지원하지 않습니다."); return; }
+    status.textContent = tr("현재 위치를 찾는 중입니다.");
     navigator.geolocation.getCurrentPosition(
       pos => { status.textContent = ""; map.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 17 }); },
-      () => { status.textContent = "위치를 가져오지 못했습니다. 브라우저의 위치 권한을 확인해 주세요."; setTimeout(() => { status.textContent = ""; }, 4000); },
+      () => { status.textContent = tr("위치를 가져오지 못했습니다. 브라우저의 위치 권한을 확인해 주세요."); setTimeout(() => { status.textContent = ""; }, 4000); },
       { enableHighAccuracy: true, timeout: 10000 });
   });
 }
@@ -295,12 +298,12 @@ function sameRoadSpecies(t) {
 
 function storyText(t) {
   const n = sameRoadSpecies(t);
-  const parts = [t.src === "osm" ? `저는 OpenStreetMap 기여자가 지도에 그려 넣은 ${josa(t.species === "기타" ? "나무" : t.species, "이에요", "예요")}. 수종과 흉고는 아직 기록이 없어요.`
-    : `저는 ${t.road}에 서 있는 ${josa(t.species, "이에요", "예요")}.`];
-  if (t.dbh) parts.push(`줄기 지름(흉고)은 ${nf(t.dbh)}cm예요.`);
-  if (n > 1) parts.push(`이 길에는 같은 ${t.species} ${nf(n)}그루가 줄지어 서 있어요.`);
-  if (t.seq[1] !== null) parts.push(`한 해 동안 공기 중 CO₂를 ${kg(t.seq[0])}~${kg(t.seq[2])}kg쯤 흡수하는 것으로 추정돼요.`);
-  if (t.block) parts.push("다만 제 흉고는 아직 아무도 직접 재지 않은 대표값이에요. 줄자로 둘레를 재 주시면 제 이야기가 더 정확해져요.");
+  const parts = [t.src === "osm" ? tr("저는 OpenStreetMap 기여자가 지도에 그려 넣은 {species}이에요(예요). 수종과 흉고는 아직 기록이 없어요.", { species: t.species === "기타" ? tr("나무") : tr(t.species) })
+    : tr("저는 {road}에 서 있는 {species}이에요(예요).", { road: t.road, species: tr(t.species) })];
+  if (t.dbh) parts.push(tr("줄기 지름(흉고)은 {dbh}cm예요.", { dbh: nf(t.dbh) }));
+  if (n > 1) parts.push(tr("이 길에는 같은 {species} {n}그루가 줄지어 서 있어요.", { species: tr(t.species), n: nf(n) }));
+  if (t.seq[1] !== null) parts.push(tr("한 해 동안 공기 중 CO₂를 {seq}~{seq2}kg쯤 흡수하는 것으로 추정돼요.", { seq: kg(t.seq[0]), seq2: kg(t.seq[2]) }));
+  if (t.block) parts.push(tr("다만 제 흉고는 아직 아무도 직접 재지 않은 대표값이에요. 줄자로 둘레를 재 주시면 제 이야기가 더 정확해져요."));
   return parts.join(" ");
 }
 
@@ -311,47 +314,47 @@ function track(r) {
     el("div", { class: "track", "aria-hidden": "true" }, el("div", { class: "rail" }),
       el("div", { class: "band", style: `left:${x(r[0])};width:calc(${x(r[2])} - ${x(r[0])})` }),
       el("div", { class: "mid", style: `left:${x(r[1])}` })),
-    el("div", { class: "track-labels num" }, el("span", {}, `하위 10% ${kg(r[0])}`), el("span", {}, `중앙 ${kg(r[1])}`), el("span", {}, `상위 10% ${kg(r[2])}`)));
+    el("div", { class: "track-labels num" }, el("span", {}, tr("하위 10% {r}", { r: kg(r[0]) })), el("span", {}, tr("중앙 {r}", { r: kg(r[1]) })), el("span", {}, tr("상위 10% {r}", { r: kg(r[2]) }))));
 }
 
 function carbonCard(t) {
-  if (t.seq[1] === null) return el("div", { class: "card" }, el("p", { class: "limit" }, "흉고 값이 없어 탄소를 계산하지 않았습니다. 흉고둘레를 재서 기록하면 계산됩니다."));
+  if (t.seq[1] === null) return el("div", { class: "card" }, el("p", { class: "limit" }, tr("흉고 값이 없어 탄소를 계산하지 않았습니다. 흉고둘레를 재서 기록하면 계산됩니다.")));
   if (cond === "single") {
-    return el("div", { class: "card" }, el("div", { class: "k" }, "이 나무가 1년에 흡수하는 CO₂"),
+    return el("div", { class: "card" }, el("div", { class: "k" }, tr("이 나무가 1년에 흡수하는 CO₂")),
       el("div", { class: "big num" }, kg(t.point), el("small", {}, "kg")));
   }
-  const card = el("div", { class: "card" }, el("div", { class: "k" }, "이 나무가 1년에 흡수하는 CO₂ (추정)"),
+  const card = el("div", { class: "card" }, el("div", { class: "k" }, tr("이 나무가 1년에 흡수하는 CO₂ (추정)")),
     el("div", { class: "big num" }, `${kg(t.seq[0])}~${kg(t.seq[2])}`, el("small", {}, "kg")), track(t.seq));
   if (cond === "range-limit") {
-    const lim = ["도시 생육 보정은 해외 기준을 썼고, 국내 도시수목 상대생장식이 아직 없어 대리식을 적용했습니다."];
-    if (t.block) lim.push("이 구간의 흉고는 대표값으로 보여 범위를 넓게 잡았습니다.");
+    const lim = [tr("도시 생육 보정은 해외 기준을 썼고, 국내 도시수목 상대생장식이 아직 없어 대리식을 적용했습니다.")];
+    if (t.block) lim.push(tr("이 구간의 흉고는 대표값으로 보여 범위를 넓게 잡았습니다."));
     const dmax = P.growth.max_dbh_cm[t.info.mature_height_class];
-    if (t.dbh / dmax > P.growth.size_decline.start) lim.push(`큰 나무라 생장을 줄여 계산했습니다(최대 흉고 ${nf(dmax, 1)}cm의 ${nf(t.dbh / dmax * 100)}%).`);
+    if (t.dbh / dmax > P.growth.size_decline.start) lim.push(tr("큰 나무라 생장을 줄여 계산했습니다(최대 흉고 {dmax}cm의 {dmax2}%).", { dmax: nf(dmax, 1), dmax2: nf(t.dbh / dmax * 100) }));
     card.append(el("p", { class: "limit" }, lim.join(" ")),
-      el("details", {}, el("summary", {}, "산정 방법 보기"), el("ol", {},
-        el("li", {}, "흉고직경으로 수종군별 상대생장식(Jenkins 등 2003)을 적용해 줄기·가지 무게를 구합니다."),
-        el("li", {}, "도시 생육 보정(×0.8 전후), 뿌리 비율, 탄소 비율을 곱해 CO₂로 바꿉니다."),
-        el("li", {}, "i-Tree 규칙으로 연간 직경생장을 구하고, 1년 전과의 차이를 흡수량으로 봅니다."),
-        el("li", {}, `계수와 측정 오차를 ${nf(P.n_draws)}번 바꿔 계산해 10%–90% 구간을 냅니다.`))));
+      el("details", {}, el("summary", {}, tr("산정 방법 보기")), el("ol", {},
+        el("li", {}, tr("흉고직경으로 수종군별 상대생장식(Jenkins 등 2003)을 적용해 줄기·가지 무게를 구합니다.")),
+        el("li", {}, tr("도시 생육 보정(×0.8 전후), 뿌리 비율, 탄소 비율을 곱해 CO₂로 바꿉니다.")),
+        el("li", {}, tr("i-Tree 규칙으로 연간 직경생장을 구하고, 1년 전과의 차이를 흡수량으로 봅니다.")),
+        el("li", {}, tr("계수와 측정 오차를 {n_draws}번 바꿔 계산해 10%–90% 구간을 냅니다.", { n_draws: nf(P.n_draws) })))));
   }
   return card;
 }
 
 // 나무 한 그루 3D·AR(three.js는 처음 열 때만 불러온다)
 function view3dButton(t) {
-  const btn = el("button", { type: "button", class: "btn small" }, "3D로 보기 · AR");
+  const btn = el("button", { type: "button", class: "btn small" }, tr("3D로 보기 · AR"));
   btn.addEventListener("click", async () => {
     btn.disabled = true;
-    btn.textContent = "3D 준비 중";
+    btn.textContent = tr("3D 준비 중");
     try {
       const { openTreeViewer } = await import("./tree3d.js");
       openTreeViewer({ tree: { id: t.id, species: t.species, info: t.info, model: modelTree(t) }, P, form: FORM, token });
     } catch (e) {
       console.error(e);
-      $("#status").textContent = "3D 보기를 열지 못했습니다. 네트워크 연결을 확인해 주세요.";
+      $("#status").textContent = tr("3D 보기를 열지 못했습니다. 네트워크 연결을 확인해 주세요.");
     } finally {
       btn.disabled = false;
-      btn.textContent = "3D로 보기 · AR";
+      btn.textContent = tr("3D로 보기 · AR");
     }
   });
   return btn;
@@ -361,24 +364,24 @@ function shapeRow(t) {
   if (!t.dbh) return [];
   const g = estimateForm(t.dbh, t.info, FORM);
   const label = FORM.shapes[t.info.crown_shape]?.label || "";
-  return [el("dt", {}, "모양(추정)"), el("dd", {}, `${label} · 높이 약 ${nf(g.h)}m · 수관폭 약 ${nf(g.cw)}m`)];
+  return [el("dt", {}, tr("모양(추정)")), el("dd", {}, tr("{label} · 높이 약 {h}m · 수관폭 약 {cw}m", { label, h: nf(g.h), cw: nf(g.cw) }))];
 }
 
 function renderSheet(t) {
   const sheet = $("#sheet");
   const g = t.grade;
-  const seg = el("div", { class: "seg", role: "group", "aria-label": "탄소 표시 방식" },
-    ...[["single", "① 단일값"], ["range", "② 범위"], ["range-limit", "③ 범위+한계"]].map(([key, label]) =>
+  const seg = el("div", { class: "seg", role: "group", "aria-label": tr("탄소 표시 방식") },
+    ...[["single", tr("① 단일값")], ["range", tr("② 범위")], ["range-limit", tr("③ 범위+한계")]].map(([key, label]) =>
       el("button", { type: "button", "aria-pressed": String(cond === key), onclick: () => { cond = key; store.write("wg-cond", key); renderSheet(t); } }, label)));
   sheet.replaceChildren(
     el("div", { class: "sheet-head" },
-      el("div", {}, el("h2", {}, t.species), el("div", { class: "id" }, `${t.src === "osm" ? "OpenStreetMap 나무(ODbL)" : "관리번호 " + t.id} · ${t.info.scientific_name}`)),
-      el("button", { type: "button", class: "close", "aria-label": "닫기", onclick: closeSheet }, "×")),
+      el("div", {}, el("h2", {}, tr(t.species)), el("div", { class: "id" }, `${t.src === "osm" ? tr("OpenStreetMap 나무(ODbL)") : tr("관리번호 {id}", { id: t.id })} · ${t.info.scientific_name}`)),
+      el("button", { type: "button", class: "close", "aria-label": tr("닫기"), onclick: closeSheet }, "×")),
     el("dl", { class: "meta" },
-      el("dt", {}, "도로구간"), el("dd", {}, t.road),
-      el("dt", {}, "흉고직경"), el("dd", {}, t.dbh ? `${nf(t.dbh)} cm${t.block ? " (대표값 의심)" : ""}` : "미상(측정 필요)"),
+      el("dt", {}, tr("도로구간")), el("dd", {}, t.road),
+      el("dt", {}, tr("흉고직경")), el("dd", {}, t.dbh ? `${nf(t.dbh)} cm${t.block ? tr(" (대표값 의심)") : ""}` : tr("미상(측정 필요)")),
       ...shapeRow(t),
-      el("dt", {}, "데이터 품질"), el("dd", {}, el("span", { class: "chip" }, el("span", { class: "dot", style: `background:${GRADE_COLOR[g]}` }), `등급 ${g} · ${GRADE_TEXT[g]}`))),
+      el("dt", {}, tr("데이터 품질")), el("dd", {}, el("span", { class: "chip" }, el("span", { class: "dot", style: `background:${GRADE_COLOR[g]}` }), tr("등급 {g} · {g2}", { g, g2: GRADE_TEXT[g] })))),
     el("p", { class: "story" }, storyText(t)),
     ...(t.dbh ? [el("div", { class: "row" }, view3dButton(t))] : []),  // replaceChildren은 null을 글자로 넣는다
     seg, carbonCard(t),
@@ -391,14 +394,14 @@ function renderSheet(t) {
 function guardianBlock(t) {
   const gs = guardians();
   const isGuardian = gs.has(t.id);
-  const block = el("div", { class: "block" }, el("h3", {}, isGuardian ? "내가 맡은 나무입니다" : "이 나무의 보호자 되기"));
+  const block = el("div", { class: "block" }, el("h3", {}, isGuardian ? tr("내가 맡은 나무입니다") : tr("이 나무의 보호자 되기")));
   const toggle = el("button", { type: "button", class: isGuardian ? "btn ghost small" : "btn small", onclick: () => {
     const s = guardians();
     if (s.has(t.id)) s.delete(t.id); else s.add(t.id);
-    if (!store.write("wg-guardian", [...s])) alert("이 브라우저에서는 저장할 수 없습니다.");
+    if (!store.write("wg-guardian", [...s])) alert(tr("이 브라우저에서는 저장할 수 없습니다."));
     renderSheet(t);
-  } }, isGuardian ? "보호자 그만두기" : "보호자 되기");
-  block.append(el("div", { class: "row" }, toggle), el("p", { class: "hint" }, "데모에서는 보호자 등록과 기록이 이 기기의 브라우저에만 저장되고 어디로도 전송되지 않습니다."));
+  } }, isGuardian ? tr("보호자 그만두기") : tr("보호자 되기"));
+  block.append(el("div", { class: "row" }, toggle), el("p", { class: "hint" }, tr("데모에서는 보호자 등록과 기록이 이 기기의 브라우저에만 저장되고 어디로도 전송되지 않습니다.")));
   if (!isGuardian) return block;
 
   const recs = observations(t.id);
@@ -406,9 +409,9 @@ function guardianBlock(t) {
   if (lastCirc) block.append(measuredCard(t, lastCirc.circ));
   block.append(observationForm(t));
   if (recs.length) {
-    block.append(el("h3", {}, `관찰 기록 ${recs.length}건`), el("ul", { class: "records" },
+    block.append(el("h3", {}, tr("관찰 기록 {recs}건", { recs: recs.length })), el("ul", { class: "records" },
       ...[...recs].reverse().map(r => el("li", {}, el("time", { datetime: r.t }, r.t.slice(0, 10)),
-        [r.season, r.crown, ...(r.signs || []), r.circ ? `둘레 ${nf(r.circ)}cm` : null, r.memo].filter(Boolean).join(" · ")))));
+        [r.season, r.crown, ...(r.signs || []), r.circ ? tr("둘레 {circ}cm", { circ: nf(r.circ) }) : null, r.memo].filter(Boolean).join(" · ")))));
   }
   return block;
 }
@@ -416,15 +419,15 @@ function guardianBlock(t) {
 function observationForm(t) {
   const radioGroup = (name, opts) => el("div", { class: "opts" },
     ...opts.map((o, k) => el("label", {}, el("input", { type: "radio", name, value: o, required: k === 0 ? true : null }), o)));
-  const form = el("form", { class: "obs", "aria-label": "관찰 기록" },
-    el("fieldset", {}, el("legend", {}, "지금 나무는"), radioGroup("season", SEASONS)),
-    el("fieldset", {}, el("legend", {}, "가지와 수관 상태"), radioGroup("crown", CROWN)),
-    el("fieldset", {}, el("legend", {}, "눈에 띄는 것(있으면)"),
+  const form = el("form", { class: "obs", "aria-label": tr("관찰 기록") },
+    el("fieldset", {}, el("legend", {}, tr("지금 나무는")), radioGroup("season", SEASONS)),
+    el("fieldset", {}, el("legend", {}, tr("가지와 수관 상태")), radioGroup("crown", CROWN)),
+    el("fieldset", {}, el("legend", {}, tr("눈에 띄는 것(있으면)")),
       el("div", { class: "opts" }, ...SIGNS.map(s => el("label", {}, el("input", { type: "checkbox", name: "signs", value: s }), s)))),
-    el("fieldset", {}, el("legend", {}, "흉고둘레(선택) · 땅에서 1.2m 높이를 줄자로 잰 둘레"),
-      el("div", { class: "row" }, el("input", { type: "number", name: "circ", min: "5", max: "700", step: "0.5", inputmode: "decimal", "aria-label": "흉고둘레(cm)" }), el("span", {}, "cm"))),
-    el("label", {}, el("span", { class: "sr-only" }, "메모"), el("textarea", { name: "memo", maxlength: "300", placeholder: "메모나 나무에게 한마디(선택)" })),
-    el("div", { class: "row" }, el("button", { type: "submit", class: "btn small" }, "기록 저장")));
+    el("fieldset", {}, el("legend", {}, tr("흉고둘레(선택) · 땅에서 1.2m 높이를 줄자로 잰 둘레")),
+      el("div", { class: "row" }, el("input", { type: "number", name: "circ", min: "5", max: "700", step: "0.5", inputmode: "decimal", "aria-label": tr("흉고둘레(cm)") }), el("span", {}, "cm"))),
+    el("label", {}, el("span", { class: "sr-only" }, tr("메모")), el("textarea", { name: "memo", maxlength: "300", placeholder: tr("메모나 나무에게 한마디(선택)") })),
+    el("div", { class: "row" }, el("button", { type: "submit", class: "btn small" }, tr("기록 저장"))));
   form.addEventListener("submit", e => {
     e.preventDefault();
     const fd = new FormData(form);
@@ -432,7 +435,7 @@ function observationForm(t) {
     const rec = { t: new Date().toISOString(), season: fd.get("season"), crown: fd.get("crown"), signs: fd.getAll("signs"), circ, memo: (fd.get("memo") || "").trim() };
     const recs = observations(t.id);
     recs.push(rec);
-    if (!store.write(`wg-obs-${t.id}`, recs)) { alert("이 브라우저에서는 저장할 수 없습니다."); return; }
+    if (!store.write(`wg-obs-${t.id}`, recs)) { alert(tr("이 브라우저에서는 저장할 수 없습니다.")); return; }
     renderSheet(t);
   });
   return form;
@@ -448,13 +451,13 @@ function measuredCard(t, circ) {
   const diff = t.dbh ? dbhM / t.dbh - 1 : null;
   const lines = [];
   if (diff !== null && Math.abs(diff) >= 0.2) {
-    lines.push(`공공데이터 흉고 ${nf(t.dbh)}cm와 ${pct(Math.abs(diff))} 차이가 납니다. 이런 기록이 모이면 원본 데이터를 바로잡는 근거가 됩니다.`);
+    lines.push(tr("공공데이터 흉고 {dbh}cm와 {diff} 차이가 납니다. 이런 기록이 모이면 원본 데이터를 바로잡는 근거가 됩니다.", { dbh: nf(t.dbh), diff: pct(Math.abs(diff)) }));
   }
   const gain = 1 - w(once.seq) / w(unmeasured.seq);
-  if (gain > 0.01) lines.push(`직접 잰 덕분에 범위 폭이 ${pct(gain)} 좁아졌습니다(같은 흉고를 측정 오차가 큰 값으로 계산하면 ${kg(unmeasured.seq[0])}~${kg(unmeasured.seq[2])}kg).`);
-  lines.push(`1년 뒤 한 번 더 재면 생장량까지 실측돼 ${kg(twice.seq[0])}~${kg(twice.seq[2])}kg로 더 좁아집니다.`);
+  if (gain > 0.01) lines.push(tr("직접 잰 덕분에 범위 폭이 {gain} 좁아졌습니다(같은 흉고를 측정 오차가 큰 값으로 계산하면 {seq}~{seq2}kg).", { gain: pct(gain), seq: kg(unmeasured.seq[0]), seq2: kg(unmeasured.seq[2]) }));
+  lines.push(tr("1년 뒤 한 번 더 재면 생장량까지 실측돼 {seq}~{seq2}kg로 더 좁아집니다.", { seq: kg(twice.seq[0]), seq2: kg(twice.seq[2]) }));
   return el("div", { class: "card measured" },
-    el("div", { class: "k" }, `내가 잰 흉고 ${nf(dbhM, 1)}cm(둘레 ${nf(circ)}cm)를 반영한 연간 CO₂ 흡수`),
+    el("div", { class: "k" }, tr("내가 잰 흉고 {dbhM}cm(둘레 {circ}cm)를 반영한 연간 CO₂ 흡수", { dbhM: nf(dbhM, 1), circ: nf(circ) })),
     el("div", { class: "big num" }, `${kg(once.seq[0])}~${kg(once.seq[2])}`, el("small", {}, "kg")), track(once.seq),
     el("p", { class: "limit" }, lines.join(" ")));
 }
@@ -467,30 +470,30 @@ function renderSummary() {
   const block = q.issues.find(i => i.code === "dbh_block");
   const mine = [...guardians()].map(id => T.id.indexOf(id)).filter(i => i >= 0);
   box.replaceChildren(el("div", { class: "page-inner" },
-    el("h1", {}, "전주 가로수 한눈에 보기"),
-    el("p", { class: "notice" }, el("b", {}, "계수 검증 전 · 방법 시연용 "),
-      "탄소 수치는 일부 가정값으로 계산한 추정 범위입니다. 보고서나 정책 근거로 인용하지 마세요."),
+    el("h1", {}, tr("{city} 가로수 한눈에 보기")),
+    el("p", { class: "notice" }, el("b", {}, tr("계수 검증 전 · 방법 시연용 ")),
+      tr("탄소 수치는 일부 가정값으로 계산한 추정 범위입니다. 보고서나 정책 근거로 인용하지 마세요.")),
     el("div", { class: "kpis" },
-      kpi("가로수", nf(q.on_map), "그루", X ? `산림청 원본 전주 경계 안 ${nf(X.selected_rows)}행` : ""),
-      kpi("CO₂ 저장량", nf(t.storage_t[1]), "t", `80% 범위 ${nf(t.storage_t[0])}–${nf(t.storage_t[2])} t`),
-      kpi("연간 CO₂ 흡수량", nf(t.seq_t[1]), "t/년", `80% 범위 ${nf(t.seq_t[0])}–${nf(t.seq_t[2])} t/년`),
-      kpi("흉고 대표값 의심", block ? pct(block.share) : "–", "", "같은 구간·수종에서 같은 흉고가 10그루 이상")),
-    mine.length ? el("div", {}, el("h2", {}, `내가 맡은 나무 ${mine.length}그루`), el("ul", {},
-      ...mine.map(i => el("li", {}, el("a", { href: `#tree-${encodeURIComponent(T.id[i])}` }, `${T.species[T.sp[i]]} · ${roadOf(i)} · ${T.id[i]}`))))) : null,
-    el("h2", {}, "수종별"),
+      kpi(tr("가로수"), nf(q.on_map), tr("그루"), X ? tr("{agency} 원본 {city} 경계 안 {selected_rows}행", { selected_rows: nf(X.selected_rows) }) : ""),
+      kpi(tr("CO₂ 저장량"), nf(t.storage_t[1]), "t", tr("80% 범위 {storage_t}–{storage_t2} t", { storage_t: nf(t.storage_t[0]), storage_t2: nf(t.storage_t[2]) })),
+      kpi(tr("연간 CO₂ 흡수량"), nf(t.seq_t[1]), tr("t/년"), tr("80% 범위 {seq_t}–{seq_t2} t/년", { seq_t: nf(t.seq_t[0]), seq_t2: nf(t.seq_t[2]) })),
+      kpi(tr("흉고 대표값 의심"), block ? pct(block.share) : "–", "", tr("같은 구간·수종에서 같은 흉고가 10그루 이상"))),
+    mine.length ? el("div", {}, el("h2", {}, tr("내가 맡은 나무 {mine}그루", { mine: mine.length })), el("ul", {},
+      ...mine.map(i => el("li", {}, el("a", { href: `#tree-${encodeURIComponent(T.id[i])}` }, `${tr(T.species[T.sp[i]])} · ${roadOf(i)} · ${T.id[i]}`))))) : null,
+    el("h2", {}, tr("수종별")),
     el("div", { class: "tablebox" }, el("table", {},
-      el("thead", {}, el("tr", {}, el("th", {}, "수종"), el("th", { class: "r" }, "그루"), el("th", { class: "r" }, "흉고 중앙값"), el("th", { class: "r" }, "연간 흡수(수종 전체)"), el("th", { class: "r" }, "한 그루 연간 흡수"))),
+      el("thead", {}, el("tr", {}, el("th", {}, tr("수종")), el("th", { class: "r" }, tr("그루")), el("th", { class: "r" }, tr("흉고 중앙값")), el("th", { class: "r" }, tr("연간 흡수(수종 전체)")), el("th", { class: "r" }, tr("한 그루 연간 흡수")))),
       el("tbody", {}, ...S.species.slice(0, 12).map(s => el("tr", {},
-        el("td", {}, s.species), el("td", { class: "r num" }, nf(s.count)), el("td", { class: "r num" }, `${nf(s.median_dbh)} cm`),
+        el("td", {}, tr(s.species)), el("td", { class: "r num" }, nf(s.count)), el("td", { class: "r num" }, `${nf(s.median_dbh)} cm`),
         el("td", { class: "r num" }, `${nf(s.total_seq_t[1], s.total_seq_t[1] < 100 ? 1 : 0)} t`),
         el("td", { class: "r num" }, `${kg(s.rep_seq[0])}–${kg(s.rep_seq[2])} kg`)))))),
-    el("h2", {}, "원본 데이터에서 확인한 것"),
+    el("h2", {}, tr("원본 데이터에서 확인한 것")),
     el("ul", {},
-      X ? el("li", {}, `원본은 전북 지역 ${nf(X.national_blank_sgg_rows)}행의 시군구명이 비어 있어, 전주 경계 안의 좌표로 전주 나무를 골랐습니다.`) : null,
-      q.dbh_digits ? el("li", {}, `흉고 끝자리가 0이나 5인 값이 ${pct(q.dbh_digits.share_0_or_5, 1)}입니다(고르게 분포하면 약 20%).`) : null,
-      block ? el("li", {}, `${pct(block.share)}의 나무가 같은 구간·수종에서 똑같은 흉고를 공유합니다. 나무마다 잰 값이 아닐 가능성이 커서, 시민 측정이 가장 먼저 필요한 항목입니다.`) : null,
-      lt ? el("li", {}, `흉고 ${nf(lt.threshold_cm)}cm 이상 큰 나무 ${nf(lt.count)}그루가 연간 흡수량의 ${pct(lt.share_seq_p50, 1)}를 차지합니다.`) : null),
-    el("p", {}, el("a", { href: "report/jeonju.html" }, "전주 분석 보고서 전체 보기"), " · ", el("a", { href: "report/sample.html" }, "합성 샘플 보고서"))));
+      X ? el("li", {}, tr("원본은 전북 지역 {national_blank_sgg_rows}행의 시군구명이 비어 있어, {city} 경계 안의 좌표로 {city} 나무를 골랐습니다.", { national_blank_sgg_rows: nf(X.national_blank_sgg_rows) })) : null,
+      q.dbh_digits ? el("li", {}, tr("흉고 끝자리가 0이나 5인 값이 {share_0_or_5}입니다(고르게 분포하면 약 20%).", { share_0_or_5: pct(q.dbh_digits.share_0_or_5, 1) })) : null,
+      block ? el("li", {}, tr("{share}의 나무가 같은 구간·수종에서 똑같은 흉고를 공유합니다. 나무마다 잰 값이 아닐 가능성이 커서, 시민 측정이 가장 먼저 필요한 항목입니다.", { share: pct(block.share) })) : null,
+      lt ? el("li", {}, tr("흉고 {threshold_cm}cm 이상 큰 나무 {count}그루가 연간 흡수량의 {share_seq_p50}를 차지합니다.", { threshold_cm: nf(lt.threshold_cm), count: nf(lt.count), share_seq_p50: pct(lt.share_seq_p50, 1) })) : null),
+    el("p", {}, el("a", { href: "report/jeonju.html" }, tr("{city} 분석 보고서 전체 보기")), " · ", el("a", { href: "report/sample.html" }, tr("합성 샘플 보고서")))));
 }
 function kpi(label, value, unit, sub) {
   return el("div", { class: "kpi" }, el("div", { class: "label" }, label), el("div", { class: "value num" }, value, unit ? el("small", {}, unit) : null), el("div", { class: "sub" }, sub));

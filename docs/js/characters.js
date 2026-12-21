@@ -3,16 +3,12 @@
 //   style "real":      얼굴 없이 잎·껍질 질감을 넣은 실물풍 그림(동네 찾기 화면)
 // 크기는 흉고로 추정한 높이·수관폭(tree_form.json)을 따르고, 계절과 기분(mood)에 따라 바뀐다.
 import { estimateForm } from "./treeform.js";
+import { tr } from "./i18n.js";
+import { REGION } from "./region.js";
 
 const VIEW_W = 200, VIEW_H = 240, BASE_Y = 222, CX = 100, PX_PER_M = 170 / 22;
 
-export const ARCHETYPE = {
-  은행나무: "ginkgo", 벚나무: "cherry", 느티나무: "zelkova", 팽나무: "zelkova", 회화나무: "zelkova",
-  이팝나무: "fringe", 단풍나무: "maple", 중국단풍: "maple", 양버즘나무: "plane",
-  메타세쿼이아: "conifer", 삼나무: "conifer", 잎갈나무: "conifer", 향나무: "juniper", 히말라야시다: "cedar",
-  소나무: "pine", 감나무: "persimmon", 참나무: "oak", 버드나무: "willow", 아까시나무: "locust",
-  모감주나무: "goldenrain", 목련: "magnolia", 기타: "generic",
-};
+export const ARCHETYPE = REGION.species.archetype;
 export const MOODS = ["happy", "thirsty", "hot", "cold", "sleepy", "proud", "sad"];
 
 const BARK = { ginkgo: "#8a7e70", cherry: "#4b332a", zelkova: "#7a6552", plane: "#9c9074", conifer: "#8b5a3c",
@@ -28,10 +24,8 @@ const EVERGREEN = new Set(["juniper", "cedar", "pine"]);
 // 지도에 함께 많이 나오는 수종끼리(300m 칸 안 동시 출현 기준) OKLab ΔE와 색각 이상(적·녹) 시뮬레이션으로 골랐다.
 // 초록은 느티(중간)·팽/소나무(짙음) 정도만 남기고 회화 보라 · 히말라야시다 하늘파랑 · 양버즘 황갈 · 버드 민트 · 기타 회색으로 나눴다.
 // 침엽수(isConifer)는 지도에서 세모로 그려 색이 비슷한 쌍(메타↔느티 등)을 모양으로도 가른다. tests/web_palette.mjs가 확인한다.
-export const SIGNATURE = { 벚나무: "#E3609F", 은행나무: "#F2B705", 느티나무: "#2A8540", 이팝나무: "#E8EFE4", 단풍나무: "#9C1F2E", 중국단풍: "#F07A36",
-  양버즘나무: "#AE8F5E", 메타세쿼이아: "#A85A28", 회화나무: "#8B6CC9", 히말라야시다: "#2F8FD6", 팽나무: "#1F5A35", 소나무: "#2C5E3E", 감나무: "#F59E3C",
-  참나무: "#7A5636", 버드나무: "#62C2A2", 삼나무: "#2D6E73", 아까시나무: "#9BB84A", 잎갈나무: "#C8962E", 모감주나무: "#F2C230", 향나무: "#2F5D3A", 목련: "#F3E9E4", 기타: "#50554E" };
-export const WIDE = new Set(["느티나무", "팽나무", "회화나무", "참나무", "양버즘나무"]);
+export const SIGNATURE = REGION.species.signature;
+export const WIDE = new Set(REGION.species.wide);
 export function signatureColor(species, info) { return SIGNATURE[species] || LEAF[archetype(species, info)] || "#5a8f4e"; }
 const CONE_TYPES = new Set(["conifer", "juniper", "cedar", "pine"]);
 /** 침엽수(메타세쿼이아·히말라야시다·소나무 등): 지도 점을 세모로 그린다 */
@@ -370,7 +364,7 @@ function face(L, mood, pal, type, geom = null) {
  * @param {object} o  species, info(수종 정보), dbh, form(tree_form.json), season, style("character"|"real"), mood, seed, size, label
  */
 export function treeSVG(o) {
-  const { species = "기타", info = null, dbh = 15, form = null, style = "character", mood = "happy", size = 160, label } = o;
+  const { species = REGION.species.other, info = null, dbh = 15, form = null, style = "character", mood = "happy", size = 160, label } = o;
   const season = o.season || seasonForDate();
   const type = archetype(species, info);
   const rand = rng(o.seed ?? hashSeed(`${species}|${dbh}`));
@@ -389,7 +383,7 @@ export function treeSVG(o) {
     parts.push(`<g class="tree-trunk">${trunk(type, L, pal2, rand)}</g><g class="tree-crown">${crown(type, L, pal2, rand, season, real)}</g>`);
     if (!real) parts.push(face(L, mood, pal2, type));
   }
-  const aria = label || `${species} 캐릭터`;
+  const aria = label || tr("{species} 캐릭터", { species });
   const w = size, h = Math.round(size * VIEW_H / VIEW_W);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_W} ${VIEW_H}" width="${w}" height="${h}" class="tree tree-${type} season-${season} style-${style} mood-${mood}" role="img" aria-label="${esc(aria)}">${parts.join("")}</svg>`;
 }

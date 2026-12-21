@@ -4,6 +4,7 @@
 import { treeSVG, hashSeed, signatureColor, isConifer } from "./characters.js";
 import { addTreeLayers } from "./minimap.js";
 import { distanceM } from "./geo.js";
+import { tr, locale } from "./i18n.js";
 
 const FIRST = 30, MORE = 50;            // 목록: 처음 30그루, '더 보기'마다 50그루
 let areasPromise = null, lastView = null, active = null;
@@ -105,7 +106,7 @@ export async function openArea(place, T, areas = null) {
 export const areaAt = center => (lastView && center && lastView.center === center ? lastView : null);
 
 // ---------- 화면(브라우저) ----------
-const nf = v => Number(v).toLocaleString("ko-KR");
+const nf = v => Number(v).toLocaleString(locale());
 const distText = d => (d >= 1000 ? `${(d / 1000).toFixed(1)}km` : `${Math.round(d)}m`);
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
@@ -199,7 +200,7 @@ export function clearArea(mm) {
 
 function legend(view, ctx) {
   document.getElementById("legend")?.replaceChildren(...view.counts.slice(0, 3)
-    .map(([sp, n]) => el("span", {}, el("i", { class: isConifer(sp, ctx.S.species_info[sp]) ? "cone" : null, style: `background:${colorOf(sp, ctx)}` }), `${sp} ${nf(n)}`)));
+    .map(([sp, n]) => el("span", {}, el("i", { class: isConifer(sp, ctx.S.species_info[sp]) ? "cone" : null, style: `background:${colorOf(sp, ctx)}` }), `${tr(sp)} ${nf(n)}`)));
 }
 function row(i, view, T, ctx) {
   const sp = T.species[T.sp[i]], info = ctx.S.species_info[sp], id = T.id[i], dbh = T.dbh[i];
@@ -207,7 +208,7 @@ function row(i, view, T, ctx) {
   const tint = `color-mix(in srgb, ${signatureColor(sp, info)} 16%, var(--surface))`;
   return el("button", { type: "button", class: "row-tree", "data-i": i, "aria-pressed": "false", onclick: () => ctx.onSelect(i) },
     el("span", { class: "av", style: `background:${tint}` }, svg(treeSVG({ species: sp, info, dbh: dbh || 15, form: ctx.FORM, season: ctx.season, style: "character", seed: hashSeed(id), size: 66, label: sp }))),
-    el("span", { class: "txt" }, el("b", {}, my ? `${my.name} · ${sp}` : sp), el("span", {}, `${T.roads[T.rd[i]]}${dbh ? ` · 지름 ${nf(dbh)}cm` : ""}${my ? " · 내 나무" : ""}`)),
+    el("span", { class: "txt" }, el("b", {}, my ? `${my.name} · ${tr(sp)}` : tr(sp)), el("span", {}, `${T.roads[T.rd[i]]}${dbh ? tr(" · 지름 {dbh}cm", { dbh: nf(dbh) }) : ""}${my ? tr(" · 내 나무") : ""}`)),
     el("span", { class: "dist" }, distText(view.dist.get(i))), svg(CHEV_SVG));
 }
 function renderSheet(view, focus = null) {
@@ -215,15 +216,15 @@ function renderSheet(view, focus = null) {
   const sheet = document.getElementById("mapSheet");
   if (!sheet) return;
   const total = view.idx.length;
-  const kindText = view.kind === "jibun" ? "법정동" : "행정동";
+  const kindText = view.kind === "jibun" ? tr("법정동") : tr("행정동");
   sheet.classList.toggle("empty", !total);
   const head = [el("span", { class: "handle" }),
-    el("div", { class: "head" }, el("h2", {}, `${view.name} 가로수 ${nf(total)}그루`), el("span", { class: "sub" }, view.gu || kindText)),
-    el("div", { class: "area-switch", role: "group", "aria-label": "보기 범위" },
-      el("button", { type: "button", "aria-pressed": "true", onclick: () => fitArea(view) }, "동네 전체"),
-      el("button", { type: "button", "aria-pressed": "false", onclick: () => ctx.onRadius() }, `반경 ${ctx.radius()}m`))];
+    el("div", { class: "head" }, el("h2", {}, tr("{name} 가로수 {total}그루", { name: view.name, total: nf(total) })), el("span", { class: "sub" }, view.gu || kindText)),
+    el("div", { class: "area-switch", role: "group", "aria-label": tr("보기 범위") },
+      el("button", { type: "button", "aria-pressed": "true", onclick: () => fitArea(view) }, tr("동네 전체")),
+      el("button", { type: "button", "aria-pressed": "false", onclick: () => ctx.onRadius() }, tr("반경 {radius}m", { radius: ctx.radius() })))];
   if (!total) {
-    sheet.replaceChildren(...head, el("p", { class: "caption" }, `${kindText} 경계 안에 등록된 가로수가 없어요.`));
+    sheet.replaceChildren(...head, el("p", { class: "caption" }, tr("{kindText} 경계 안에 등록된 가로수가 없어요.", { kindText })));
     return;
   }
   const top = view.counts.slice(0, 5), rest = view.counts.slice(5), restN = rest.reduce((a, [, n]) => a + n, 0);
@@ -235,18 +236,18 @@ function renderSheet(view, focus = null) {
     list.append(...view.idx.slice(from, view.shown).map(i => row(i, view, T, ctx)));
     if (view.shown >= total) more.remove(); else more.textContent = moreText();
   } });
-  const moreText = () => `더 보기 (${nf(Math.min(MORE, total - view.shown))}그루 · 남은 ${nf(total - view.shown)}그루)`;
+  const moreText = () => tr("더 보기 ({shown}그루 · 남은 {shown2}그루)", { shown: nf(Math.min(MORE, total - view.shown)), shown2: nf(total - view.shown) });
   more.textContent = moreText();
   sheet.replaceChildren(...head,
-    el("div", { class: "area-bar", role: "img", "aria-label": `수종 비율: ${view.counts.slice(0, 5).map(([sp, n]) => `${sp} ${nf(n)}그루`).join(", ")}` },
+    el("div", { class: "area-bar", role: "img", "aria-label": tr("수종 비율: {n}", { n: view.counts.slice(0, 5).map(([sp, n]) => tr("{sp} {n}그루", { sp: tr(sp), n: nf(n) })).join(", ") }) },
       ...top.map(([sp, n]) => el("i", { style: `width:${pct(n)};background:${colorOf(sp, ctx)}` }))),
     el("div", { class: "area-species" },
-      ...top.map(([sp, n]) => el("span", {}, el("i", { class: isConifer(sp, ctx.S.species_info[sp]) ? "cone" : null, style: `background:${colorOf(sp, ctx)}` }), sp, el("b", {}, nf(n)))),
-      rest.length ? el("span", {}, `그 밖 ${rest.length}종`, el("b", {}, nf(restN))) : null),
-    el("p", { class: "caption" }, `${kindText} 경계 안 · 동 가운데에서 가까운 순`),
+      ...top.map(([sp, n]) => el("span", {}, el("i", { class: isConifer(sp, ctx.S.species_info[sp]) ? "cone" : null, style: `background:${colorOf(sp, ctx)}` }), tr(sp), el("b", {}, nf(n)))),
+      rest.length ? el("span", {}, tr("그 밖 {rest}종", { rest: rest.length }), el("b", {}, nf(restN))) : null),
+    el("p", { class: "caption" }, tr("{kindText} 경계 안 · 동 가운데에서 가까운 순", { kindText })),
     list,
     view.shown < total ? more : null,
-    el("p", { class: "caption" }, "지도의 점을 눌러도 돼요"));
+    el("p", { class: "caption" }, tr("지도의 점을 눌러도 돼요")));
   const target = focus !== null ? sheet.querySelector(`.row-tree[data-i="${focus}"]`) : null;
   if (target) target.scrollIntoView({ block: "center" }); else sheet.scrollTop = 0;
 }

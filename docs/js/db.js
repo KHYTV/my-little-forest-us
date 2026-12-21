@@ -1,5 +1,6 @@
 // SNS 기록(내 나무, 게시물, 대화)의 기기 저장소. IndexedDB를 쓰고, 안 되면 메모리에만 둔다.
 // 서버 저장(Supabase)은 아직 붙이지 않았다. 사진은 압축한 JPEG Blob으로 저장한다.
+import { tr } from "./i18n.js";
 const NAME = "wg-sns", VERSION = 1;
 let dbp = null, memory = null;
 
@@ -18,7 +19,7 @@ function open() {
       d.createObjectStore("meta", { keyPath: "key" });
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => { console.warn("IndexedDB를 열 수 없어 메모리에만 저장합니다.", req.error); resolve(null); };
+    req.onerror = () => { console.warn(tr("IndexedDB를 열 수 없어 메모리에만 저장합니다."), req.error); resolve(null); };
   });
   return dbp;
 }
@@ -132,9 +133,9 @@ export function compressImage(file, max = 1024, quality = 0.82) {
       c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      c.toBlob(b => (b ? resolve(b) : reject(new Error("사진을 변환하지 못했습니다."))), "image/jpeg", quality);
+      c.toBlob(b => (b ? resolve(b) : reject(new Error(tr("사진을 변환하지 못했습니다.")))), "image/jpeg", quality);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("사진을 읽지 못했습니다.")); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tr("사진을 읽지 못했습니다."))); };
     img.src = url;
   });
 }

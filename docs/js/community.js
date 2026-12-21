@@ -4,11 +4,12 @@
 // 사진·메모·위치는 서버에 없다. 지도 레이어·소스 id는 'community-' 접두어.
 import * as cloud from "./cloud.js";
 import { treesInBounds } from "./friends.js";
+import { tr, locale } from "./i18n.js";
 
 export const MAP_MIN_ZOOM = 14;      // 이 확대부터 화면 안 나무를 묻는다
 export const REFRESH_MS = 60000;     // 프로필을 보고 있을 때만, 1분마다
-export const PERIODS = [["day", "오늘"], ["week", "이번 주"], ["month", "이번 달"], ["year", "올해"]];
-export const TARGETS = [["dong", "동네"], ["guardian", "보호자"], ["tree", "나무"]];
+export const PERIODS = [["day", tr("오늘")], ["week", tr("이번 주")], ["month", tr("이번 달")], ["year", tr("올해")]];
+export const TARGETS = [["dong", tr("동네")], ["guardian", tr("보호자")], ["tree", tr("나무")]];
 const COLOR = "#7B5CD6";
 const VIEW_KEY = "wg-community-view";
 const CACHE_MS = 120000;
@@ -22,31 +23,31 @@ export const kstDay = (ms = Date.now()) => new Date(ms + KST).toISOString().slic
 export function ago(iso, now = Date.now()) {
   const m = Math.floor((now - Date.parse(iso)) / 60000);
   if (!Number.isFinite(m)) return "";
-  if (m < 1) return "방금";
-  if (m < 60) return `${m}분 전`;
-  if (m < 1440) return `${Math.floor(m / 60)}시간 전`;
-  return `${Math.floor(m / 1440)}일 전`;
+  if (m < 1) return tr("방금");
+  if (m < 60) return tr("{m}분 전", { m });
+  if (m < 1440) return tr("{m}시간 전", { m: Math.floor(m / 60) });
+  return tr("{m}일 전", { m: Math.floor(m / 1440) });
 }
 /** 마지막 활동 날짜(한국 날짜) → '오늘'·'어제'·'n일 전' */
 export function dayAgo(day, now = Date.now()) {
   if (!day) return null;
   const n = Math.round((Date.parse(kstDay(now)) - Date.parse(String(day).slice(0, 10))) / DAY);
-  return n <= 0 ? "오늘" : n === 1 ? "어제" : `${n}일 전`;
+  return n <= 0 ? tr("오늘") : n === 1 ? tr("어제") : tr("{n}일 전", { n });
 }
 /** 지도 카드 한 줄 */
 export function cardLine(row, now = Date.now()) {
   if (!row) return null;
   const last = dayAgo(row.last_day, now);
-  return `보호자 ${row.guardians}명${row.is_mine ? "(나 포함)" : ""} · ${last ? `최근 활동 ${last}` : "아직 활동 기록 없음"}${row.recent ? ` · 30일 ${row.recent}회` : ""}`;
+  return tr("보호자 {guardians}명{is_mine} · {last}{recent}", { guardians: row.guardians, is_mine: row.is_mine ? tr("(나 포함)") : "", last: last ? tr("최근 활동 {last}", { last }) : tr("아직 활동 기록 없음"), recent: row.recent ? tr(" · 30일 {recent}회", { recent: row.recent }) : "" });
 }
 /** 순위 표의 이름 칸 */
 export function rankName(r, target) {
-  if (target === "guardian") return r.is_me ? `나${r.name ? ` · ${r.name}` : ""}` : r.name || "익명 보호자";
-  if (target === "tree") return r.name || r.species || "이름 없는 나무";
+  if (target === "guardian") return r.is_me ? tr("나{name}", { name: r.name ? ` · ${r.name}` : "" }) : r.name || tr("익명 보호자");
+  if (target === "tree") return r.name || (r.species && tr(r.species)) || tr("이름 없는 나무");
   return r.dong || r.name || "";
 }
 /** 이웃 소식의 '누가' */
-export const feedWho = r => (r.is_me ? "나" : r.nickname || "이웃 보호자");
+export const feedWho = r => (r.is_me ? tr("나") : r.nickname || tr("이웃 보호자"));
 
 // ---------- 공통 ----------
 let H = null;   // home.js 도구 { state, ACT, el, nf, massText }
@@ -76,30 +77,30 @@ export async function renderOnline(target, h) {
   const ui = {
     root: target,
     mine: el("p", { class: "small cm-mine" }),
-    stats: el("div", { class: "cm-stats", id: "cmStats" }, el("p", { class: "small" }, "불러오는 중…")),
+    stats: el("div", { class: "cm-stats", id: "cmStats" }, el("p", { class: "small" }, tr("불러오는 중…"))),
     updated: el("p", { class: "small cm-updated" }),
     rank: el("div", { class: "cm-rank", id: "cmRank" }),
     feed: el("div", { class: "cm-feed", id: "cmFeed" }),
     feedAll: false,
   };
   const segs = el("div", { class: "cm-tabs" },
-    seg("기간", PERIODS, () => view.period, v => { view.period = v; saveView(); loadRank(ui); }),
-    seg("대상", TARGETS, () => view.target, v => { view.target = v; saveView(); loadRank(ui); }));
+    seg(tr("기간"), PERIODS, () => view.period, v => { view.period = v; saveView(); loadRank(ui); }),
+    seg(tr("대상"), TARGETS, () => view.target, v => { view.target = v; saveView(); loadRank(ui); }));
   const nick = el("input", { type: "checkbox", id: "cmShowNick" });
   nick.addEventListener("change", async () => {
     nick.disabled = true;
-    try { await cloud.communityApi.setPrefs(nick.checked); H.toast?.(nick.checked ? "순위·소식에 내 닉네임이 보여요" : "이제 '익명 보호자'로 보여요"); await Promise.all([loadRank(ui), loadFeed(ui)]); }
-    catch (err) { nick.checked = !nick.checked; H.toast?.(`바꾸지 못했어요 (${err.message})`, true); }
+    try { await cloud.communityApi.setPrefs(nick.checked); H.toast?.(nick.checked ? tr("순위·소식에 내 닉네임이 보여요") : tr("이제 '익명 보호자'로 보여요")); await Promise.all([loadRank(ui), loadFeed(ui)]); }
+    catch (err) { nick.checked = !nick.checked; H.toast?.(tr("바꾸지 못했어요 ({message})", { message: err.message }), true); }
     finally { nick.disabled = false; }
   });
   cloud.communityApi.prefs().then(v => { nick.checked = v === true; }).catch(() => {});
   target.replaceChildren(ui.mine,
-    el("h3", {}, "지금 우리 동네들은"), ui.stats, ui.updated,
-    el("h3", {}, "순위"), segs, ui.rank,
-    el("label", { class: "cm-nick" }, nick, el("span", {}, el("b", {}, "순위·이웃 소식에 내 닉네임 보이기"),
-      el("small", {}, "끄면 다른 사람에게 '익명 보호자'로 보여요. 동네·나무 순위에는 그대로 더해져요."))),
-    el("h3", {}, "이웃 보호자 소식"),
-    el("p", { class: "small" }, "최근 7일, 다른 보호자들이 기록한 돌봄·실천이에요. 사진·메모·위치는 나오지 않아요."),
+    el("h3", {}, tr("지금 우리 동네들은")), ui.stats, ui.updated,
+    el("h3", {}, tr("순위")), segs, ui.rank,
+    el("label", { class: "cm-nick" }, nick, el("span", {}, el("b", {}, tr("순위·이웃 소식에 내 닉네임 보이기")),
+      el("small", {}, tr("끄면 다른 사람에게 '익명 보호자'로 보여요. 동네·나무 순위에는 그대로 더해져요.")))),
+    el("h3", {}, tr("이웃 보호자 소식")),
+    el("p", { class: "small" }, tr("최근 7일, 다른 보호자들이 기록한 돌봄·실천이에요. 사진·메모·위치는 나오지 않아요.")),
     ui.feed);
   current = ui;
   await refresh(ui, true);
@@ -119,11 +120,11 @@ if (typeof document !== "undefined") document.addEventListener("visibilitychange
 async function refresh(ui, first = false) {
   lastLoad = Date.now();
   await Promise.all([loadMine(ui), loadStats(ui), loadRank(ui, !first), loadFeed(ui)]);
-  ui.updated.textContent = `${new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} 기준 · 이 화면을 보고 있으면 1분마다 새로 고쳐요`;
+  ui.updated.textContent = tr("{digit} 기준 · 이 화면을 보고 있으면 1분마다 새로 고쳐요", { digit: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
 }
 function failed(box, what, err) {
-  if (!warned) { console.warn(`커뮤니티 ${what}을(를) 불러오지 못했어요`, err?.message || err); warned = true; }
-  box.replaceChildren(el("p", { class: "small" }, `${what}을(를) 불러오지 못했어요. 잠시 뒤 다시 시도해요.`));
+  if (!warned) { console.warn(tr("커뮤니티 {what}을(를) 불러오지 못했어요", { what }), err?.message || err); warned = true; }
+  box.replaceChildren(el("p", { class: "small" }, tr("{what}을(를) 불러오지 못했어요. 잠시 뒤 다시 시도해요.", { what })));
 }
 
 function seg(label, items, get, set) {
@@ -137,7 +138,7 @@ function seg(label, items, get, set) {
 async function loadMine(ui) {
   try {
     const m = await cloud.api.myScore();
-    ui.mine.textContent = m ? `내 활동 ${H.nf(m.activities)}건 · ${H.nf(m.points)}점 · 감축 ${H.massText(Number(m.kg))}(추정)` : "";
+    ui.mine.textContent = m ? tr("내 활동 {activities}건 · {points}점 · 감축 {m}(추정)", { activities: H.nf(m.activities), points: H.nf(m.points), m: H.massText(Number(m.kg)) }) : "";
   } catch { ui.mine.textContent = ""; }
 }
 
@@ -147,32 +148,32 @@ async function loadStats(ui) {
     if (!rows) return;
     const by = Object.fromEntries(rows.map(r => [r.period, r]));
     const col = (title, r) => el("div", { class: "cm-stat" }, el("div", { class: "k" }, title),
-      el("div", { class: "cm-num" }, el("b", { "data-stat": "new_trees" }, H.nf(r?.new_trees || 0)), el("small", {}, "그루"), el("span", {}, "새 친구 나무")),
-      el("div", { class: "cm-num" }, el("b", { "data-stat": "active_guardians" }, H.nf(r?.active_guardians || 0)), el("small", {}, "명"), el("span", {}, "활동한 보호자")),
-      el("div", { class: "cm-sub" }, `활동 ${H.nf(r?.activities || 0)}회${Number(r?.kg) ? ` · 감축 ${H.massText(Number(r.kg))}` : ""}`));
+      el("div", { class: "cm-num" }, el("b", { "data-stat": "new_trees" }, H.nf(r?.new_trees || 0)), el("small", {}, tr("그루")), el("span", {}, tr("새 친구 나무"))),
+      el("div", { class: "cm-num" }, el("b", { "data-stat": "active_guardians" }, H.nf(r?.active_guardians || 0)), el("small", {}, tr("명")), el("span", {}, tr("활동한 보호자"))),
+      el("div", { class: "cm-sub" }, tr("활동 {activities}회{r}", { activities: H.nf(r?.activities || 0), r: Number(r?.kg) ? tr(" · 감축 {r}", { r: H.massText(Number(r.kg)) }) : "" })));
     const any = rows[0];
-    ui.stats.replaceChildren(col("오늘", by.day), col("이번 주", by.week),
-      any ? el("p", { class: "small cm-total" }, `지금까지 친구가 된 나무 ${H.nf(any.total_trees)}그루 · 참여한 보호자 ${H.nf(any.total_guardians)}명 · 감축은 생활 실천 환산(추정)`) : null);
-  } catch (err) { failed(ui.stats, "현황", err); }
+    ui.stats.replaceChildren(col(tr("오늘"), by.day), col(tr("이번 주"), by.week),
+      any ? el("p", { class: "small cm-total" }, tr("지금까지 친구가 된 나무 {total_trees}그루 · 참여한 보호자 {total_guardians}명 · 감축은 생활 실천 환산(추정)", { total_trees: H.nf(any.total_trees), total_guardians: H.nf(any.total_guardians) })) : null);
+  } catch (err) { failed(ui.stats, tr("현황"), err); }
 }
 
 async function loadRank(ui, keep = false) {
   const { period, target } = view;
-  if (!keep) ui.rank.replaceChildren(el("p", { class: "small" }, "순위를 불러오는 중…"));
+  if (!keep) ui.rank.replaceChildren(el("p", { class: "small" }, tr("순위를 불러오는 중…")));
   let rows;
   try { rows = await cloud.communityApi.rankings(period, target, RANK_SHOW); }
-  catch (err) { failed(ui.rank, "순위", err); return; }
+  catch (err) { failed(ui.rank, tr("순위"), err); return; }
   if (view.period !== period || view.target !== target || !rows) return; // 그새 탭을 바꿨다
   const pLabel = PERIODS.find(p => p[0] === period)[1];
   if (!rows.length) {
-    ui.rank.replaceChildren(el("p", { class: "small cm-empty" }, `${pLabel}은(는) 아직 순위에 오른 ${target === "dong" ? "동네" : target === "tree" ? "나무" : "보호자"}가 없어요. 첫 활동을 기록해 보세요.`));
+    ui.rank.replaceChildren(el("p", { class: "small cm-empty" }, tr("{pLabel}은(는) 아직 순위에 오른 {tree}가 없어요. 첫 활동을 기록해 보세요.", { pLabel, tree: target === "dong" ? tr("동네") : target === "tree" ? tr("나무") : tr("보호자") })));
     return;
   }
   const nf = H.nf;
   const head = {
-    dong: ["동", "보호자", "점수", "감축"],
-    guardian: ["보호자", "활동", "점수"],
-    tree: ["나무", "보호자", "활동"],
+    dong: [tr("동"), tr("보호자"), tr("점수"), tr("감축")],
+    guardian: [tr("보호자"), tr("활동"), tr("점수")],
+    tree: [tr("나무"), tr("보호자"), tr("활동")],
   }[target];
   const cells = r => {
     // 내 나무는 내가 지은 이름으로(다른 보호자는 첫 보호자가 지은 이름을 본다)
@@ -181,7 +182,7 @@ async function loadRank(ui, keep = false) {
     if (target === "dong") return [el("td", {}, name), el("td", { class: "r num" }, nf(r.guardians)), el("td", { class: "r num" }, nf(r.points)), el("td", { class: "r num" }, H.massText(Number(r.kg)))];
     if (target === "guardian") return [el("td", {}, el("span", { class: r.name || r.is_me ? null : "cm-anon" }, name), r.dong ? el("small", { class: "cm-subtxt" }, r.dong) : null),
       el("td", { class: "r num" }, nf(r.activities)), el("td", { class: "r num" }, nf(r.points))];
-    return [el("td", {}, el("a", { href: `#map?tree=${encodeURIComponent(r.tree_id)}`, class: "cm-tree" }, name), r.is_me ? el("span", { class: "badge soft cm-mybadge" }, "내 나무") : null,
+    return [el("td", {}, el("a", { href: `#map?tree=${encodeURIComponent(r.tree_id)}`, class: "cm-tree" }, name), r.is_me ? el("span", { class: "badge soft cm-mybadge" }, tr("내 나무")) : null,
       el("small", { class: "cm-subtxt" }, [r.species, r.dong].filter(Boolean).join(" · "))),
     el("td", { class: "r num" }, nf(r.guardians)), el("td", { class: "r num" }, nf(r.activities))];
   };
@@ -192,28 +193,28 @@ async function loadRank(ui, keep = false) {
     body.push(el("tr", { class: r.is_me ? "me" : null, "data-me": r.is_me ? "1" : null }, el("td", { class: "num" }, r.rank), ...cells(r)));
     prev = r.rank;
   }
-  const meNote = { dong: "내 동네", guardian: "나", tree: "내 나무" }[target];
+  const meNote = { dong: tr("내 동네"), guardian: tr("나"), tree: tr("내 나무") }[target];
   ui.rank.replaceChildren(
     el("div", { class: "tablebox" }, el("table", { class: "rank cm-table", "data-target": target },
       el("thead", {}, el("tr", {}, el("th", {}, "#"), ...head.map((t, k) => el("th", { class: k ? "r" : null }, t)))),
       el("tbody", {}, ...body))),
-    el("p", { class: "small" }, `${pLabel}(한국 시간) · ${target === "tree" ? "활동 수" : "점수"} 순 · 색칠한 줄이 ${meNote}${target === "dong" ? " · 감축은 생활 실천 환산(추정)" : ""}`));
+    el("p", { class: "small" }, tr("{pLabel}({tz}) · {tree} 순 · 색칠한 줄이 {meNote}{dong}", { pLabel, tree: target === "tree" ? tr("활동 수") : tr("점수"), meNote, dong: target === "dong" ? tr(" · 감축은 생활 실천 환산(추정)") : "" })));
 }
 
 async function loadFeed(ui) {
   let rows;
   try { rows = await cloud.communityApi.feed(FEED_MAX); }
-  catch (err) { failed(ui.feed, "이웃 소식", err); return; }
+  catch (err) { failed(ui.feed, tr("이웃 소식"), err); return; }
   if (!rows) return;
-  if (!rows.length) { ui.feed.replaceChildren(el("p", { class: "small cm-empty" }, "최근 7일 동안 올라온 활동이 없어요.")); return; }
+  if (!rows.length) { ui.feed.replaceChildren(el("p", { class: "small cm-empty" }, tr("최근 7일 동안 올라온 활동이 없어요."))); return; }
   const show = ui.feedAll ? rows : rows.slice(0, FEED_SHOW);
   ui.feed.replaceChildren(
     el("ul", { class: "cm-feed-list" }, ...show.map(r => el("li", { class: r.is_me ? "me" : null },
       el("span", { class: "cm-icon", "aria-hidden": "true" }, iconOf(r.activity)),
       el("span", { class: "cm-txt" },
-        el("span", {}, el("b", { class: r.nickname || r.is_me ? null : "cm-anon" }, feedWho(r)), ` · ${r.label}`),
+        el("span", {}, el("b", { class: r.nickname || r.is_me ? null : "cm-anon" }, feedWho(r)), ` · ${tr(r.label)}`),
         el("small", {}, [r.tree_name ? `‘${r.tree_name}’` : null, r.dong, ago(r.t)].filter(Boolean).join(" · ")))))),
-    rows.length > FEED_SHOW && !ui.feedAll ? el("button", { type: "button", class: "btn ghost small", onclick: () => { ui.feedAll = true; loadFeed(ui); } }, `더 보기 (${rows.length - FEED_SHOW}건)`) : null);
+    rows.length > FEED_SHOW && !ui.feedAll ? el("button", { type: "button", class: "btn ghost small", onclick: () => { ui.feedAll = true; loadFeed(ui); } }, tr("더 보기 ({FEED_SHOW}건)", { FEED_SHOW: rows.length - FEED_SHOW })) : null);
 }
 
 // ---------- 지도: 다른 보호자가 돌보는 나무 ----------
@@ -238,7 +239,7 @@ export function attachMap(mm, ctx) {
   map.addLayer({ id: "community-core", type: "circle", source: "community-trees", minzoom: MAP_MIN_ZOOM, maxzoom: 16,
     paint: { "circle-radius": 2.6, "circle-color": COLOR } }, before);
   map.addLayer({ id: "community-count", type: "symbol", source: "community-trees", minzoom: 16.5,
-    layout: { "text-field": ["concat", "보호자 ", ["to-string", ["get", "guardians"]]], "text-font": ["Noto Sans Regular"], "text-size": 10.5,
+    layout: { "text-field": ["concat", tr("보호자 "), ["to-string", ["get", "guardians"]]], "text-font": ["Noto Sans Regular"], "text-size": 10.5,
       "text-offset": [0, -1.5], "text-anchor": "bottom", "text-allow-overlap": false },
     paint: { "text-color": COLOR, "text-halo-color": "#ffffff", "text-halo-width": 1.4 } }, before);
   map.on("click", "community-halo", e => {
@@ -263,7 +264,7 @@ export function attachMap(mm, ctx) {
 function setLegend(n) {
   if (!legend) return;
   legend.hidden = !n;
-  legend.replaceChildren(Object.assign(document.createElement("i"), { ariaHidden: "true" }), `다른 보호자가 돌보는 나무 ${n.toLocaleString("ko-KR")}`);
+  legend.replaceChildren(Object.assign(document.createElement("i"), { ariaHidden: "true" }), tr("다른 보호자가 돌보는 나무 {KR}", { KR: n.toLocaleString(locale()) }));
 }
 
 /** 화면 안(확대 14 이상) 나무 중 다른 보호자가 있는 나무를 지도에 표시. */
@@ -280,7 +281,7 @@ export async function refreshMap() {
   const ask = idx.map(i => M.T.id[i]).filter(id => !(cache.get(id)?.at > now - CACHE_MS));
   if (ask.length) {
     let rows;
-    try { rows = await cloud.communityApi.treesInView(ask); } catch (err) { if (!warned) { console.warn("다른 보호자 나무를 불러오지 못했어요", err.message); warned = true; } return; }
+    try { rows = await cloud.communityApi.treesInView(ask); } catch (err) { if (!warned) { console.warn(tr("다른 보호자 나무를 불러오지 못했어요"), err.message); warned = true; } return; }
     if (!rows) return clear();
     const got = new Map(rows.map(r => [r.tree_id, r]));
     for (const id of ask) cache.set(id, { row: got.get(id) || null, at: now });

@@ -2,6 +2,8 @@
 // CLIP 계열 제로샷: 그림 인코더(transformers.js, 버전 고정)로 사진 임베딩을 만들고,
 // 전주 수종별 영어 문장(잎·나무·꽃·열매) 임베딩 평균(data/leafid.json, pipeline/leafid.mjs가 만듦)과 비교한다.
 // 서버·키 없이 동작한다. data/backend.json에 plantnet_key가 있으면 Pl@ntNet API를 먼저 쓴다(선택, 기본은 없음).
+import { tr } from "./i18n.js";
+import { data } from "./region.js";
 const TJS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.1/dist/transformers.min.js";
 // 그림 인코더 크기(MB, 양자화 q8) — 처음 한 번 받고 브라우저 캐시에 남는다
 export const MODEL_MB = { "Xenova/mobileclip_s0": 12, "Xenova/clip-vit-base-patch32": 89, "Xenova/clip-vit-base-patch16": 88 };
@@ -14,8 +16,8 @@ export function loadLeafModel(onProgress = () => {}) {
   if (ready) return ready;
   ready = (async () => {
     const t0 = performance.now();
-    const meta = await loadJSON("data/leafid.json");
-    onProgress({ pct: 0, text: "AI 모듈을 불러오는 중…" });
+    const meta = await loadJSON(data("leafid.json"));
+    onProgress({ pct: 0, text: tr("AI 모듈을 불러오는 중…") });
     const T = await import(/* webpackIgnore: true */ TJS);
     T.env.allowLocalModels = false;
     const files = new Map();
@@ -24,7 +26,7 @@ export function loadLeafModel(onProgress = () => {}) {
       files.set(e.file, { loaded: e.loaded, total: e.total });
       let loaded = 0, total = 0;
       for (const f of files.values()) { loaded += f.loaded; total += f.total; }
-      onProgress({ loaded, total, pct: Math.round(loaded / total * 100), text: `AI 모델 받는 중 ${Math.round(loaded / 1e6)}/${Math.round(total / 1e6)}MB` });
+      onProgress({ loaded, total, pct: Math.round(loaded / total * 100), text: tr("AI 모델 받는 중 {e6}/{e62}MB", { e6: Math.round(loaded / 1e6), e62: Math.round(total / 1e6) }) });
     };
     const [processor, vision] = await Promise.all([
       T.AutoProcessor.from_pretrained(meta.model, { progress_callback }),
@@ -71,9 +73,9 @@ export async function identifyLeaf(blob, { candidates = null, onProgress } = {})
 
 // 확신도를 말로(정확도 측정 결과에 맞춰 보수적으로)
 export function confidenceLabel(p) {
-  if (p >= 0.6) return "가능성 높음";
-  if (p >= 0.3) return "가능성 있음";
-  return "가능성 낮음";
+  if (p >= 0.6) return tr("가능성 높음");
+  if (p >= 0.3) return tr("가능성 있음");
+  return tr("가능성 낮음");
 }
 
 // (선택) Pl@ntNet API. backend.json에 plantnet_key가 있을 때만. 학명 → 전주 수종으로 맞춘다
