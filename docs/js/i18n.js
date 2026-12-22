@@ -69,6 +69,7 @@ const GLOBALS = {
 export function tr(key, vars) {
   let s = key;
   if (dict) { const v = dict[key]; if (v !== undefined) s = v; else if (/[가-힣]/.test(key)) missing.add(key); }
+  if (REGION.rewrite) for (const [re, to] of REGION.rewrite) s = s.replace(re, to); // 지역별 표현 고치기(regions/*.js rewrite)
   return vars || s.includes("{") ? fill(s, vars || {}) : s;
 }
 

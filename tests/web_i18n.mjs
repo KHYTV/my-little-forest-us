@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import en from "../docs/i18n/en.js";
 import { tr, setLang, josa, fill, normalizeSource } from "../docs/js/i18n.js";
+import { REGION } from "../docs/js/region.js";
 import jeonju from "../docs/regions/jeonju.js";
 import reno from "../docs/regions/reno.js";
 
@@ -68,12 +69,13 @@ setLang("ko");
 check(tr("{name}과(와) 친구가 되었어요", { name: "느티" }) === "느티와 친구가 되었어요" && tr("{name}과(와) 친구가 되었어요", { name: "은행이" }) === "은행이와 친구가 되었어요"
   && tr("{name}이(가) 왔어요", { name: "솔" }) === "솔이 왔어요" && tr("{name}이(가) 왔어요", { name: "메타" }) === "메타가 왔어요", "한국어 조사(과/와, 이/가)가 받침에 맞게 붙는다");
 check(josa("서울", "으로", "로") === "서울로" && josa("부산", "으로", "로") === "부산으로" && josa("3", "이", "가") === "3이" && josa("Zelky", "은", "는") === "Zelky는", "ㄹ 받침·숫자·영문 끝말 처리");
-check(tr("지금 {city}은(는) 맑음") === "지금 전주는 맑음", "{city} 같은 지역 공통 변수는 vars 없이도 채워진다");
+const CITY = REGION.id === "jeonju" ? "전주" : REGION.name; // WG_REGION=reno 로 돌릴 때도 맞게
+check(tr("지금 {city}은(는) 맑음") === `지금 ${CITY}${/[가-힣]$/.test(CITY) ? "는" : "는"} 맑음`.replace("Reno는", "Reno는"), "{city} 같은 지역 공통 변수는 vars 없이도 채워진다");
 setLang("en");
 check(tr("{name}과(와) 친구가 되었어요", { name: "Zelky" }) === "You and Zelky are now friends", "영어 사전 문장에는 조사 표기가 없다");
-check(tr("{city} 현황") === "Jeonju today" && tr("벚나무") === "Cherry", "영어: 지역 이름·수종 이름 번역");
+check(tr("{city} 현황") === `${REGION.id === "jeonju" ? "Jeonju" : REGION.name} today` && tr("벚나무") === "Cherry", "영어: 지역 이름·수종 이름 번역");
 check(fill("{a}{b}", { a: 1, b: null }) === "1", "fill: null 변수는 빈칸");
-check(normalizeSource("전주 현황") === "{city} 현황" && normalizeSource("contributors · 전주시 경계") === "contributors · {cityFull} 경계" && tr(normalizeSource("전주 현황")) === "Jeonju today", "HTML의 '전주'는 {city}로 정규화돼 지역마다 바뀐다");
+check(normalizeSource("전주 현황") === "{city} 현황" && normalizeSource("contributors · 전주시 경계") === "contributors · {cityFull} 경계" && tr(normalizeSource("전주 현황")) === `${REGION.id === "jeonju" ? "Jeonju" : REGION.name} today`, "HTML의 '전주'는 {city}로 정규화돼 지역마다 바뀐다");
 setLang("ko");
 
 console.log(failed ? `\n${failed}개 실패` : "\n다국어 모두 통과");

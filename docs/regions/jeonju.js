@@ -9,6 +9,7 @@ export default {
   source: { agency: "산림청", edition: "산림청 2025-08-26판", registry: "가로수 관리대장", idLabel: "관리번호" },
   // 동네 단위 이름: area = 지도에 경계를 그리는 단위, legal = 지번 주소의 단위
   adminUnits: { area: "행정동", legal: "법정동" },
+  boundarySource: "통계청", // 행정동 경계 출처(검색창 아래 표기)
   geocoder: {
     countrycodes: "kr", acceptLanguage: "ko",
     // 외부 지오코더에 보낼 때 도시 이름을 붙인다

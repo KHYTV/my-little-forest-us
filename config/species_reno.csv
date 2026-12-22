@@ -1,0 +1,56 @@
+species_ko,aliases,scientific_name,jenkins_group,alt_group,growth_class,mature_height_class,crown_shape,leaf_habit,autumn_color,autumn_color_name,mapping_note
+Siberian elm,Chinese elm|American elm|Nevada Big Tree - Dutch Elm|Elm,Ulmus pumila,mixed_hardwood,soft_maple_birch,fast,large,umbrella,deciduous,#c9a227,yellow,Jenkins mixed hardwood (includes elms). Other Ulmus lumped here
+Austrian pine,Austrian Black Pine|Black Pine|Black pine|Austrian Pine,Pinus nigra,pine,spruce,moderate,large,umbrella,evergreen,#2c5e3e,evergreen,Jenkins pine group
+Scots pine,Scotch pine,Pinus sylvestris,pine,spruce,moderate,large,umbrella,evergreen,#5a7d3c,evergreen,Jenkins pine group
+Jeffrey pine,Jeffery Pine,Pinus jeffreyi,pine,spruce,moderate,large,cone,evergreen,#3f6f3a,evergreen,Jenkins pine group. Two spellings of the scientific name in the Washoe data
+Ponderosa pine,,Pinus ponderosa,pine,spruce,moderate,large,cone,evergreen,#4f7a2f,evergreen,Jenkins pine group
+Mugo pine,,Pinus mugo,pine,spruce,slow,small,round,evergreen,#2f6b3f,evergreen,Jenkins pine group. Shrubby pine
+Other pine,Western white pine|Pinyon pine|Lodgepole pine|Bristlecone pine|Bristlecone Pine|Vanderwolf pine|Eastern white pine|Eastern White Pine|Single-leaf pinyon pine|Pine,Pinus spp.,pine,spruce,moderate,medium,cone,evergreen,#2f6b3f,evergreen,Jenkins pine group. Less common pines lumped
+White ash,Blue ash|Blue Ash|Raywood ash,Fraxinus americana,mixed_hardwood,hard_maple_oak,moderate,large,round,deciduous,#8b3a62,purple,Jenkins mixed hardwood (includes ash)
+Green ash,,Fraxinus pennsylvanica,mixed_hardwood,hard_maple_oak,fast,large,round,deciduous,#e3b51e,yellow,Jenkins mixed hardwood (includes ash)
+Fremont cottonwood,Freemont Cottonwood|Cottonwood,Populus fremontii,aspen_alder_cottonwood_willow,soft_maple_birch,fast,large,round,deciduous,#e8c44a,yellow,Jenkins aspen/alder/cottonwood/willow group
+Other cottonwood,Eastern cottonwood|Black cottonwood|Narrowleaf cottonwood|Lombardy poplar|White poplar|Poplar,Populus spp.,aspen_alder_cottonwood_willow,soft_maple_birch,fast,large,round,deciduous,#d9b53a,yellow,Jenkins aspen/alder/cottonwood/willow group. Poplars other than Fremont cottonwood
+Callery pear,Bradford pear|Callery Pear,Pyrus calleryana,mixed_hardwood,soft_maple_birch,moderate,medium,round,deciduous,#a8322e,red,Jenkins mixed hardwood (Rosaceae)
+Honeylocust,Honey locust|Thornless Honeylocust,Gleditsia triacanthos,mixed_hardwood,hard_maple_oak,fast,large,umbrella,deciduous,#e6c229,yellow,Jenkins mixed hardwood
+London planetree,London plane|American sycamore|Sycamore,Platanus × acerifolia,mixed_hardwood,hard_maple_oak,fast,large,round,deciduous,#b08a4a,yellow-brown,Jenkins mixed hardwood (includes sycamore)
+Northern red oak,Northern Red Oak|Scarlet oak|Scarlett oak|Shumard Oak|Red oak,Quercus rubra,hard_maple_oak,mixed_hardwood,moderate,large,round,deciduous,#a53c2f,red,Jenkins hard maple/oak/hickory/beech group. Red-oak group lumped
+Pin oak,Pin Oak,Quercus palustris,hard_maple_oak,mixed_hardwood,moderate,large,cone,deciduous,#b5452c,red-brown,Jenkins hard maple/oak/hickory/beech group
+Bur oak,Bur Oak,Quercus macrocarpa,hard_maple_oak,mixed_hardwood,slow,large,round,deciduous,#9a7a3a,yellow-brown,Jenkins hard maple/oak/hickory/beech group
+English oak,Columnar English oak,Quercus robur,hard_maple_oak,mixed_hardwood,moderate,large,round,deciduous,#a0823c,brown,Jenkins hard maple/oak/hickory/beech group
+Other oak,White Oak|White oak|Eastern white oak|Valley Oak|Valley oak|Chestnut Oak|Chestnut oak|Sawtooth Oak|Sawtooth oak|Swamp white oak|Shingle oak|Oak,Quercus spp.,hard_maple_oak,mixed_hardwood,moderate,large,round,deciduous,#8f6b3a,brown,Jenkins hard maple/oak/hickory/beech group. White-oak group and unspecified oaks
+Crabapple,Bechtel crabapple|Paradise apple|Apple|Apple tree|Crab Apple|Crab apple,Malus spp.,mixed_hardwood,soft_maple_birch,moderate,small,round,deciduous,#c98a2a,orange,Jenkins mixed hardwood (Rosaceae). Apples lumped
+Juniper,Utah juniper|Chinese juniper|Rocky mountain juniper|Rocky Mountain juniper|Eastern red cedar|Western juniper,Juniperus spp.,cedar_larch,pine,slow,small,round,evergreen,#2f5d3a,evergreen,Jenkins woodland (juniper) group is not in the parameter file; cedar/larch used as proxy
+Russian olive,,Elaeagnus angustifolia,mixed_hardwood,soft_maple_birch,fast,small,round,deciduous,#b7b08a,silver-grey,Jenkins mixed hardwood proxy. Invasive in Nevada
+Quaking aspen,Aspen,Populus tremuloides,aspen_alder_cottonwood_willow,soft_maple_birch,fast,medium,round,deciduous,#f2c230,gold,Jenkins aspen/alder/cottonwood/willow group
+Black locust,Idaho flowering locust|Locust,Robinia pseudoacacia,mixed_hardwood,hard_maple_oak,fast,medium,round,deciduous,#d9a441,yellow,Jenkins mixed hardwood (includes black locust). Robinia × ambigua lumped
+Blue spruce,Colorado Blue Spruce|Norway spruce|White spruce|Spruce,Picea pungens,spruce,pine,slow,large,cone,evergreen,#2f8fd6,blue-green,Jenkins spruce group. Other spruces lumped
+Willow,Weeping willow|Salix species|Black willow|Globe willow,Salix spp.,aspen_alder_cottonwood_willow,soft_maple_birch,fast,medium,umbrella,deciduous,#e2d26a,yellow,Jenkins aspen/alder/cottonwood/willow group
+Plum,Purple leaf plum|Purpleleaf Plum|Peach,Prunus cerasifera,mixed_hardwood,soft_maple_birch,moderate,small,round,deciduous,#7a2e3b,dark red,"Jenkins mixed hardwood (Prunus). Purple-leaf plum, plum and peach lumped"
+Chokecherry,Canada red chokecherry|Common Chokecherry,Prunus virginiana,mixed_hardwood,soft_maple_birch,moderate,small,round,deciduous,#8e2f3a,red,Jenkins mixed hardwood (Prunus)
+Cherry,Kwanzan cherry|Weeping Higan Cherry|Black cherry|Flowering cherry,Prunus spp.,mixed_hardwood,soft_maple_birch,fast,medium,round,deciduous,#c8443b,red,Jenkins mixed hardwood (Prunus)
+Hackberry,Northern hackberry|Netleaf hackberry|Common Hackberry,Celtis occidentalis,mixed_hardwood,hard_maple_oak,moderate,large,round,deciduous,#d8c05a,yellow,Jenkins mixed hardwood (includes hackberry)
+Norway maple,Sycamore maple|Hedge maple|Black Maple,Acer platanoides,hard_maple_oak,soft_maple_birch,moderate,large,round,deciduous,#e8b000,yellow,Jenkins hard maple group
+Red maple,Columnar red maple|Autumn blaze maple|Silver maple,Acer rubrum,soft_maple_birch,hard_maple_oak,fast,large,round,deciduous,#c8322b,red,Jenkins soft maple/birch group. Freeman and silver maple lumped
+Amur maple,Japanese maple|Japanese Maple|Paperbark maple|Bigtooth maple|Boxelder,Acer ginnala,soft_maple_birch,hard_maple_oak,moderate,small,round,deciduous,#d8322b,scarlet,Jenkins soft maple/birch proxy. Small maples lumped
+Giant sequoia,Giant Sequoia,Sequoiadendron giganteum,cedar_larch,spruce,fast,large,cone,evergreen,#a85a28,evergreen,Jenkins cedar/larch group (includes redwoods)
+Cypress,Leyland cypress|Arizona cypress,Cupressus spp.,cedar_larch,spruce,fast,large,cone,evergreen,#2d6e73,evergreen,Jenkins cedar/larch group
+Incense cedar,Incense Cedar,Calocedrus decurrens,cedar_larch,spruce,moderate,large,cone,evergreen,#39694a,evergreen,Jenkins cedar/larch group
+Arborvitae,Oriental arborvitae|Northern white cedar|Eastern Arborvitae|Nootka false cedar|Nootka Cedar|Alaska Yellow Cedar,Thuja spp.,cedar_larch,spruce,slow,small,cone,evergreen,#3b6b4b,evergreen,Jenkins cedar/larch group. Scale-leaved cedars lumped
+Deodar cedar,Deodar Cedar|Atlas cedar|Cedar of Lebanon,Cedrus deodara,cedar_larch,pine,moderate,large,cone,evergreen,#2f8fd6,evergreen,Jenkins cedar/larch group. True cedars lumped
+Catalpa,Northern catalpa|Southern catalpa|Umbrella catalpa,Catalpa speciosa,mixed_hardwood,soft_maple_birch,fast,large,round,deciduous,#c9b458,yellow-green,Jenkins mixed hardwood proxy
+Staghorn sumac,,Rhus typhina,mixed_hardwood,soft_maple_birch,fast,small,round,deciduous,#d0342c,scarlet,Jenkins mixed hardwood proxy
+Goldenrain tree,Golden rain tree,Koelreuteria paniculata,mixed_hardwood,soft_maple_birch,moderate,medium,round,deciduous,#e8b52a,yellow,Jenkins mixed hardwood proxy
+Fir,White fir|Subalpine Fir|Subalpine fir|Supalpine Fir|Douglas fir,Abies concolor,spruce,pine,moderate,large,cone,evergreen,#4f8a5a,evergreen,Jenkins true fir/hemlock and Douglas-fir groups are not in the parameter file; spruce used as proxy
+Mountain mahogany,Curl-leaf mountain mahogany,Cercocarpus ledifolius,mixed_hardwood,hard_maple_oak,slow,small,round,evergreen,#6b7d5a,evergreen,Jenkins woodland group proxy (mixed hardwood)
+Sweetgum,,Liquidambar styraciflua,mixed_hardwood,hard_maple_oak,moderate,large,cone,deciduous,#8b2252,purple-red,Jenkins mixed hardwood
+White mulberry,Mulberry,Morus alba,mixed_hardwood,soft_maple_birch,fast,medium,round,deciduous,#e3c53a,yellow,Jenkins mixed hardwood proxy
+Linden,Littleleaf linden|American Linden,Tilia cordata,mixed_hardwood,soft_maple_birch,moderate,large,cone,deciduous,#e0b93a,yellow,Jenkins mixed hardwood (includes basswood)
+Hawthorn,Smooth hawthorn|Washington hawthorn|Thornless cockspur hawthorn|Thornless Cockspur Hawthorn|Crimson Cloud Hawthorn|Lavalle Hawthorn,Crataegus spp.,mixed_hardwood,soft_maple_birch,slow,small,round,deciduous,#c04a2f,orange-red,Jenkins mixed hardwood (Rosaceae)
+Birch,Paper birch|European white birch|Cutleaf weeping birch|Water birch|River Birch,Betula spp.,soft_maple_birch,aspen_alder_cottonwood_willow,fast,medium,round,deciduous,#f0c33c,yellow,Jenkins soft maple/birch group
+Alder,Thinleaf alder|White alder|White Alder,Alnus spp.,aspen_alder_cottonwood_willow,soft_maple_birch,fast,medium,round,deciduous,#8a7a3a,brown,Jenkins aspen/alder/cottonwood/willow group
+Japanese zelkova,Zelkova,Zelkova serrata,mixed_hardwood,hard_maple_oak,moderate,large,umbrella,deciduous,#c46a2b,orange-brown,Jenkins mixed hardwood (Ulmaceae)
+European beech,Purple European Beech|Purple European Beach|Beech,Fagus sylvatica,hard_maple_oak,mixed_hardwood,slow,large,round,deciduous,#b8732e,copper,Jenkins hard maple/oak/hickory/beech group
+Dogwood,Flowering dogwood|Flowering Dogwood|Red-osier dogwood|Pink Flowering Dogwoods,Cornus spp.,mixed_hardwood,soft_maple_birch,slow,small,round,deciduous,#a52a2a,red,Jenkins mixed hardwood proxy
+Pagoda tree,Japanese pagoda tree|Japanese Pagoda Tree,Styphnolobium japonicum,mixed_hardwood,hard_maple_oak,moderate,large,round,deciduous,#d9c45a,yellow,Jenkins mixed hardwood proxy
+Horse chestnut,Horsechestnut|Common Horse Chestnut|Red Horse Chestnut,Aesculus hippocastanum,mixed_hardwood,soft_maple_birch,moderate,large,round,deciduous,#b5651d,brown,Jenkins mixed hardwood proxy
+Other,unknown|Unknown|Smoke tree|Tamarisk|Tree of heaven|European mountain ash|Osage orange|Siberian peashrub|English walnut|Eastern redbud|Pecan|Tupelo|Saucer magnolia|Kentucky coffee tree|Kentucky Coffee Tree|European hornbeam|Baldcypress|Syringa reticulata,,mixed_hardwood,hard_maple_oak,moderate,medium,round,deciduous,#9a8f6a,mixed,Catch-all for uncommon or unknown species. Mixed hardwood used as proxy

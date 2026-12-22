@@ -7,3 +7,5 @@ data/raw/forest_service_*.csv
 data/out/
 # Overpass 응답 캐시(python -m pipeline.osm_fetch로 다시 받는다)
 data/raw/osm/
+# 리노 원자료 캐시(python -m pipeline.region_reno --fetch 로 다시 받는다)
+data/raw/reno/

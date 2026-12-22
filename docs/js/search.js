@@ -4,8 +4,9 @@ import { searchPlacesScored, matchRanges } from "./geo.js";
 import { tr } from "./i18n.js";
 import { REGION } from "./region.js";
 
-export const KIND_LABEL = { gu: tr("구"), dong: tr("행정동"), jibun: tr("법정동"), road: tr("도로"), poi: tr("장소"), apt: tr("아파트"), addr: tr("주소") };
-export const kindLabel = p => (p.kind === "poi" && p.cat) ? p.cat : (KIND_LABEL[p.kind] || p.kind || tr("장소"));
+// 구역 이름표는 지역 설정(행정동·법정동 / Ward·Park)을 따르고, 항목에 cat이 있으면(장소 분류, 캠퍼스·공원 구역) 그것을 먼저 쓴다
+export const KIND_LABEL = { gu: tr("구"), dong: tr(REGION.adminUnits.area), jibun: tr(REGION.adminUnits.legal), road: tr("도로"), poi: tr("장소"), apt: tr("아파트"), addr: tr("주소") };
+export const kindLabel = p => p.cat || KIND_LABEL[p.kind] || p.kind || tr("장소");
 
 // 보조 표기: 소속 구·행정동
 export function placeSub(p) {
@@ -14,7 +15,7 @@ export function placeSub(p) {
   if (p.kind === "gu") return tr(REGION.city);
   if (p.kind === "dong") return p.gu || tr(REGION.city);
   if (p.kind === "road") return p.gu ? tr("{gu} 일대 도로", { gu: p.gu }) : tr("도로");
-  const hjd = p.hjd && p.hjd !== p.name ? `${p.hjd}${p.kind === "jibun" ? tr(" 행정동") : ""}` : null;
+  const hjd = p.hjd && p.hjd !== p.name ? `${p.hjd}${p.kind === "jibun" ? ` ${tr(REGION.adminUnits.area)}` : ""}` : null;
   return [p.gu, hjd].filter(Boolean).join(" · ");
 }
 
@@ -92,7 +93,7 @@ export function createSearchBox({ input, form, places, onChoose, onSubmit }) {
           ? [el("span", { class: "ac-kind", "data-kind": "search" }, tr("검색")), el("span", { class: "ac-txt" }, el("span", { class: "ac-name" }, tr("‘{name}’ 주소·건물로 찾기", { name: p.name })), el("span", { class: "ac-sub" }, tr("번지·건물 이름은 지도 검색(OpenStreetMap)으로 찾아요")))]
           : [el("span", { class: "ac-kind", "data-kind": p.kind }, kindLabel(p)),
              el("span", { class: "ac-txt" }, el("span", { class: "ac-name" }, ...highlighted(p.name, q)), el("span", { class: "ac-sub" }, placeSub(p)))])),
-      el("li", { class: "ac-src", role: "presentation" }, tr("지명: OpenStreetMap 기여자(ODbL) · 행정동 경계: 통계청")));
+      el("li", { class: "ac-src", role: "presentation" }, tr("지명: OpenStreetMap 기여자(ODbL) · {areaUnit} 경계: {src}", { src: tr(REGION.boundarySource) })));
     list.hidden = !items.length;
     input.setAttribute("aria-expanded", String(!list.hidden));
     setActive(-1);

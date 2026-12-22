@@ -1,0 +1,5 @@
+{
+ "url": "",
+ "key": "",
+ "note": "US Supabase project for the online layer. Only the project URL and the publishable (anon) key go here; never the secret/service_role key. Empty = this device only."
+}

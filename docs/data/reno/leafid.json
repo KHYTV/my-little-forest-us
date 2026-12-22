@@ -1,0 +1,11 @@
+{
+ "note": "Leaf-photo species recognition is not built for Reno yet (run pipeline/leafid.mjs with the Reno species list).",
+ "model": "Xenova/mobileclip_s0",
+ "dtype": "q8",
+ "logit_scale": 100,
+ "prior_strength": 0.5,
+ "tta": false,
+ "built": null,
+ "classes": [],
+ "other": "Other"
+}

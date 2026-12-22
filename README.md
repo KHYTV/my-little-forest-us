@@ -24,8 +24,22 @@
 
 검사: `node tests/web_i18n.mjs` — 코드·지역 설정·activities.json·HTML의 모든 한국어 키가 영어 사전에 있는지, `{변수}` 이름이 맞는지, 감싸지 않은 한글 리터럴이 없는지, 조사 처리가 맞는지.
 
-리노(네바다)·UNR 캠퍼스 적용 메모: 리노시 공공수목 약 2.2만 그루(TreeKeeper, 미공개)와 UNR 캠퍼스 레이어(ArcGIS 공개, 4,007그루 위치, 속성은 코드만)가 있다.
-수종·흉고가 든 자료를 받으면 `pipeline`에 ArcGIS FeatureServer 어댑터를 붙여 같은 `trees.json`을 만들고, `regions/reno.js`의 수종표를 실제 수종 이름에 맞춘다.
+### 리노(네바다) 데이터: 공개 자료로 먼저 만들고 나중에 갱신
+
+`python -m pipeline.region_reno` 가 공개 자료만으로 `docs/data/reno/`를 만든다(원자료는 `data/raw/reno/`에 캐시, `--fetch`로 다시 받음).
+웹의 기본 지역은 리노(`js/region.js`의 `DEFAULT_REGION`)이고 `?region=jeonju`로 전주 데이터도 볼 수 있다.
+
+| 자료 | 내용 | 한계 |
+|---|---|---|
+| Washoe County Regional Parks tree inventory 2009–2010 (ArcGIS Online 공개) | 공원 나무 약 9,100그루: 수종·흉고 등급(6인치 단위)·상태 | 공원 나무만. 흉고가 등급이라 중앙값을 쓰고 오차를 크게 잡는다(`config/carbon_params_reno.json`) |
+| UNR 캠퍼스 수목 점 2013 (ArcGIS Online 공개) | 약 4,000그루 위치 | 수종·흉고가 코드로만 있어 '미상'. 코드표를 받으면 `species_of()`에 붙인다 |
+| UNR Valley Road 조사 2026 (ArcGIS Online 공개) | 121그루 수종 | 흉고 없음 |
+| OpenStreetMap natural=tree (ODbL) | 약 3,500그루 위치 | 수종 거의 없음. 위 자료와 5m 안이면 뺀다 |
+| City of Reno 시 경계·Ward 2021, UNR 캠퍼스 경계(OSM) | '동' 자리에 Ward 5개와 캠퍼스, Ward 밖 카운티 공원은 공원 자체가 구역 | |
+
+수종표는 `config/species_reno.csv`(대표 이름·별칭·Jenkins 군·생장 등급·수관 모양). `regions/reno.js`의 캐릭터·색 표는 이 대표 이름을 쓴다.
+리노시 가로수 인벤토리(TreeKeeper, 비공개)나 UNR 수종 코드표를 받으면 같은 스크립트에 어댑터만 더해 다시 만들면 된다. 나무 ID(`W…` Washoe OBJECTID, `U…` UNR site_ID, `osm-…`)는 자료가 바뀌어도 유지한다.
+서리 없는 기간은 NOAA 1991–2020 리노 관측소 기준 167일(5월 6일–10월 21일, Almanac 게시값)을 썼고 확인 전이다. 잎 사진 AI(`leafid.json`)는 리노 수종으로 아직 만들지 않았다.
 
 ## 웹 데모 (`docs/`)
 
